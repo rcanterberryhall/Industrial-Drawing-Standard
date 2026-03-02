@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "03_SRS_Standard.md",
+                "file": "02_Hazard_Analysis_Standard.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "03_SRS_Standard"
+              "title": "02_Hazard_Analysis_Standard"
             }
           }
         ]
@@ -185,6 +185,7 @@
   },
   "active": "f2b2759701a1b8a8",
   "lastOpenFiles": [
+    "03_SRS_Standard.md",
     "02_Hazard_Analysis_Standard.md",
     "10_Worked_Example_Drawing_Package.md.tmp.372151.1772125940208",
     "10_Worked_Example_Drawing_Package.md.tmp.372151.1772125896946",

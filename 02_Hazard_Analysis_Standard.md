@@ -22,222 +22,690 @@
 12. [Document Information](#12-document-information)
 
 ---
-
-## 1. Purpose and Scope
-
+## 1 Purpose and Scope
 ### 1.1 Purpose
 
-This standard defines a consistent methodology for identifying hazards, assessing risks, and determining the required integrity level for safety functions in industrial systems. Integrity level is expressed as a Safety Integrity Level (SIL) for functions governed by IEC 61508 / IEC 61511 / IEC 62061, or as a Performance Level (PL) for functions governed by ISO 13849 (machine safety). It establishes the conventions for conducting Hazard and Operability Studies (HAZOP), Layer of Protection Analysis (LOPA) for SIL determination, and risk graph analysis per ISO 13849-1 Annex A for PL determination. The outputs of these studies integrate with the electrical drawing package and other safety lifecycle documentation.
+This standard defines a consistent methodology for identifying hazards, evaluating risk, and determining whether additional risk reduction measures are required in industrial systems.
 
-The standard ensures that hazard analysis is performed systematically, that safety functions are identified and assigned appropriate integrity targets (SIL or PL), that the governing standard is declared per safety function, and that traceability is maintained from the hazard scenario through to the implemented safety system on the drawings.
+Hazard and risk assessment shall:
+
+- Identify hazardous events and credible initiating causes
+    
+- Evaluate consequences and severity of harm
+    
+- Estimate and evaluate risk using a defined, documented method
+    
+- Determine whether existing safeguards reduce risk to tolerable levels
+    
+- Identify required additional risk reduction measures where needed
+    
+
+Where risk reduction beyond inherent design and existing safeguards is required, safety functions shall be defined and assigned an appropriate integrity target:
+
+- Safety Integrity Level (SIL) for functions governed by IEC 61508 / IEC 61511 / IEC 62061
+    
+- Performance Level (PL) for functions governed by ISO 13849
+    
+
+This standard establishes conventions for:
+
+- Hazard and Operability Studies (HAZOP) per IEC 61882
+    
+- Layer of Protection Analysis (LOPA) for SIL determination
+    
+- Risk graph analysis per ISO 13849-1 Annex A for PL determination
+    
+
+The outputs of hazard and risk assessment shall:
+
+- Form the basis for Safety Requirements Specification (SRS) development
+    
+- Define safety function identifiers and required integrity targets
+    
+- Document assumptions and independent protection layers (IPLs)
+    
+- Maintain traceability from hazard scenario to implemented safety function
+    
+
+Hazard analysis is a lifecycle activity and a controlled engineering record. It identifies required protective behavior but does not prescribe implementation architecture. Design solutions are defined downstream in the SRS and detailed design documents.
 
 ### 1.2 Scope
 
-This standard applies to:
+This standard governs hazard and risk assessment activities within the functional safety lifecycle.
 
-- HAZOP studies for process systems requiring safety instrumented functions
-- LOPA studies for SIL determination of identified safety functions
-- Safety Function Register creation and maintenance
-- Hazard Analysis document numbering and identification
-- Cross-referencing between hazard analysis, drawing standard, FMEA, and verification documents
+It applies to:
 
-This standard does **not** define:
+- Hazard and Operability Studies (HAZOP) for process systems
+    
+- Identification of hazardous events and initiating causes
+    
+- Risk estimation and evaluation using a defined risk ranking method
+    
+- Layer of Protection Analysis (LOPA) for determination of Safety Integrity Level (SIL), where applicable
+    
+- Risk graph analysis for Performance Level (PL) determination per ISO 13849-1, where applicable
+    
+- Identification and documentation of required safety functions
+    
+- Establishment and maintenance of the Safety Function Register
+    
+- Documentation of assumptions, safeguards, and independent protection layers (IPLs)
+    
+- Traceability from hazard scenario to Safety Requirements Specification (SRS)
+    
 
-- Electrical drawing conventions — these are covered by the Industrial Systems Drawing Standard.
-- FMEA methodology or content — these are covered by a separate FMEA Standard that references safety functions identified here.
-- SAT or proof test procedures — these are produced downstream using safety functions and SIL targets from this standard.
-- P&ID (Piping and Instrumentation Diagram) development — P&IDs are produced independently and serve as input to the HAZOP study.
-- PLC safety application programming — software design references safety functions defined by this standard.
+This standard produces the hazard analysis record and defined safety function requirements. Implementation architecture, detailed design, verification procedures, and commissioning activities are governed by their respective lifecycle standards.
 
 ### 1.3 Design Philosophy
 
-**The hazard analysis is the origin of all safety requirements.** Every safety function, every SIL target, every FMEA, and every safety-critical drawing traces back to a hazard scenario identified and documented per this standard. Where inherent dangerous undetected (DU) failures remain after architectural design, proof test requirements also trace back to the originating hazard.
+**Hazard analysis defines required risk reduction.**  
+Hazard analysis identifies hazardous events, evaluates risk, and determines whether additional risk reduction beyond inherent design and existing safeguards is required. Where additional risk reduction is necessary, hazard analysis defines the required protective behavior and documents the basis for the required risk reduction performance.
 
-**Hazards are risks to the process function.** The process function is defined in the Functional Requirements Standard (`01_Functional_Requirements_Standard`). Each HAZOP node's "Design Intent" statement should trace to one or more functional requirement entries (FR-XXX-NNN). A hazard is meaningful only in the context of a defined intended function.
+**Safety functions arise from unacceptable risk.**  
+When risk exceeds the defined tolerable criteria, a safety function is required. The safety function defines the protective action necessary to reduce risk to a tolerable level. The required integrity performance of that function is determined using a documented risk evaluation method.
 
-Principles:
+Integrity targets are expressed as:
 
-- Hazard identification precedes design — HAZOP findings drive the safety design, not the reverse.
-- SIL targets are determined analytically through LOPA, not assigned by convention or assumption.
-- Each safety function has a single, traceable path from hazard scenario to implemented drawing sheet.
-- Numbering conventions align with the Drawing Standard to enable self-documenting cross-references. The HA itself does not depend on sheet numbering — sheet references become relevant only once implementation exists and the HA entry is linked to its implementing drawing sheets.
-- The ALARP principle governs all risk decisions — risks shall be reduced to a level that is As Low As Reasonably Practicable.
+- A required **Safety Integrity Level (SIL)** for systems governed by IEC 61508 / IEC 61511 / IEC 62061
+    
+- A required **Performance Level (PLr)** for systems governed by ISO 13849
+    
+
+SIL and PLr are measures of required risk reduction performance.
+
+**Hazards are deviations from defined process intent.**  
+Process intent is defined in the Functional Requirements Specification (`01_Functional_Requirements_Standard`). Each HAZOP node’s _Design Intent_ shall reference one or more functional requirement identifiers (`FR-XXX-NNN`). A hazardous deviation is meaningful only relative to a defined intended function.
+
+**Hazard analysis precedes implementation.**  
+Hazard analysis establishes required protective behavior and integrity targets prior to finalization of implementation architecture. Design solutions are defined downstream in the SRS and detailed design documents.
+
+**Traceability is mandatory.**  
+Each safety function shall maintain a traceable path:
+
+Hazard Scenario → Required Protective Behavior → SRS Requirement → Implementing Artifacts → Verification Evidence
+
+Numbering conventions shall support stable cross-reference across lifecycle documents.
+
+**Risk governance principles**
+
+- Risk shall be evaluated using a defined, documented, and repeatable method.
+    
+- Risk acceptance criteria shall be defined prior to risk evaluation.
+    
+- Assumptions, safeguards, and independent protection layers (IPLs) shall be explicitly documented.
+    
+- Risk shall be reduced to a tolerable level in accordance with the ALARP principle.
+#### 2. Standards References
+
+|Standard|Title|Application|
+|---|---|---|
+|IEC 61511|Functional safety — Safety instrumented systems for the process industry sector|Primary process-industry functional safety standard; defines hazard and risk assessment requirements, safety lifecycle phases, and SIL determination framework|
+|IEC 61508|Functional safety of electrical/electronic/programmable electronic safety-related systems|Parent functional safety standard; defines SIL framework, systematic capability, and hardware architectural constraints|
+|IEC 62061|Safety of machinery — Functional safety of safety-related control systems|SIL-based machinery functional safety framework; alternative compliance route for machine safety functions|
+|ISO 13849-1|Safety of machinery — Safety-related parts of control systems — Part 1: General principles for design|PL-based machinery safety framework; risk graph method (Annex A), Categories, MTTFd, DCavg|
+|ISO 13849-2|Safety of machinery — Safety-related parts of control systems — Part 2: Validation|Validation requirements for PL-based safety functions|
+|IEC 61882|Hazard and operability studies (HAZOP studies) — Application guide|HAZOP methodology, guidewords, study execution and documentation guidance|
+|IEC 31010|Risk management — Risk assessment techniques|Catalogue of risk assessment techniques applicable to hazard and risk evaluation|
+|Industrial Systems Drawing Standard|Device, Wire, and Drawing Numbering Convention|Drawing numbering, device tagging, title block conventions, and HA cross-reference format|
+|SRS Standard|Safety Requirements Specification Methodology|Structure and governance of safety function specification derived from hazard analysis|
+|FMEA Standard|Failure Modes and Effects Analysis for Safety Instrumented Systems|Failure analysis methodology applied to safety functions defined in the SRS|
 
 ---
 
-## 2. Standards References
+### Relationship Between Standards
 
-| Standard | Title | Application |
-|----------|-------|-------------|
-| IEC 61511 | Functional safety — Safety instrumented systems for the process industry sector | Primary standard for SIS lifecycle, SIL determination, LOPA methodology |
-| IEC 61508 | Functional safety of electrical/electronic/programmable electronic safety-related systems | Parent standard for functional safety, SIL definitions, hardware fault tolerance |
-| IEC 62061 | Safety of machinery — Functional safety of safety-related control systems | SIL-based functional safety for machinery. Governing standard option for machine safety functions. |
-| ISO 13849-1 | Safety of machinery — Safety-related parts of control systems — Part 1: General principles for design | PL framework, risk graph method (Annex A) for PLr determination, Categories, MTTFd, DCavg |
-| ISO 13849-2 | Safety of machinery — Safety-related parts of control systems — Part 2: Validation | Validation of PL path safety functions |
-| IEC 61882 | Hazard and operability studies (HAZOP studies) — Application guide | HAZOP methodology, guidewords, study preparation, documentation |
-| IEC 31010 | Risk management — Risk assessment techniques | General risk assessment framework |
-| Industrial Systems Drawing Standard | Device, Wire, and Drawing Numbering Convention | Drawing numbering, device tagging, title block conventions, HA cross-reference format |
-| SRS Standard | Safety Requirements Specification Methodology | SF entry structure and reliability calculations for safety functions identified in this standard |
-| FMEA Standard | Failure Modes and Effects Analysis for Safety Instrumented Systems | FMEA methodology using safety functions identified in this standard and specified in the SRS |
+- IEC 61508 defines the overall functional safety lifecycle and SIL framework.
+    
+- IEC 61511 is the process industry implementation standard and the primary governing standard for this document.
+    
+- IEC 62061 and ISO 13849 provide alternative machinery-sector frameworks for determining required integrity performance.
+    
+- IEC 61882 provides structured guidance for conducting HAZOP studies.
+    
+- IEC 31010 provides general risk assessment technique guidance.
+    
 
-**Relationship between standards:**
-
-- IEC 61508 is the parent standard defining the overall safety lifecycle and SIL framework.
-- IEC 61511 is the process industry implementation standard, and is the primary reference for this document.
-- IEC 61882 provides detailed guidance on HAZOP study execution.
-- This standard implements the hazard identification and risk assessment phases of the IEC 61511 safety lifecycle (Clauses 8 and 9).
+This standard implements the hazard identification, risk assessment, and safety function allocation phases of the IEC 61511 safety lifecycle (Clauses 8 and 9).
 
 ---
 
-## 3. Definitions and Terminology
+# 3. Definitions and Terminology
 
-| Term | Definition |
-|------|-----------|
-| **ALARP** | As Low As Reasonably Practicable. The principle that risk should be reduced until the cost of further reduction is grossly disproportionate to the benefit gained. |
-| **Consequence** | The outcome of a hazardous event, expressed in terms of harm to people, environment, or assets. |
-| **Demand mode** | A mode of operation where the safety function is required to act in response to a process demand. Low demand mode: demand rate ≤1 per year. High demand/continuous mode: demand rate >1 per year. |
-| **Deviation** | A departure from the design intent of a process, expressed as a guideword applied to a process parameter. |
-| **Enabling condition** | A condition that does not directly cause a hazardous event but that must be present for the initiating event to propagate to a consequence. |
-| **Guideword** | A short word applied to a process parameter to suggest a deviation from design intent (e.g., NO, MORE, LESS). |
-| **Hardware Fault Tolerance (HFT)** | The ability of a system to continue performing its safety function in the presence of hardware faults. HFT=N means the system can tolerate N faults. |
-| **Hazard** | A potential source of harm. In process safety: a condition with the potential for an undesirable consequence (injury, environmental damage, asset loss). |
-| **Hazardous event** | An event that can cause harm. The realization of a hazard. |
-| **HAZOP** | Hazard and Operability Study. A structured and systematic technique for identifying hazards and operability problems in a process by examining deviations from design intent. |
-| **Independent Protection Layer (IPL)** | A device, system, or action capable of preventing a hazardous event or mitigating its consequences independent of the initiating event and independent of any other IPL. |
-| **Initiating event** | The first event in a sequence that, if not interrupted by protection layers, leads to a hazardous event. |
-| **Layer of Protection Analysis (LOPA)** | A semi-quantitative risk assessment method that evaluates the adequacy of independent protection layers against specific hazard scenarios to determine if additional risk reduction (e.g., SIS) is needed and at what SIL. |
-| **MooN** | An M-out-of-N voting architecture. The safety function acts when M out of N channels detect the hazardous condition. Example: 2oo3 means 2 out of 3 channels must agree. |
-| **Node** | A defined section of a process system examined during a HAZOP study, typically bounded by major equipment or significant changes in process conditions. |
-| **PFD** | Probability of Failure on Demand. The probability that a safety system will fail to perform its intended function when a demand occurs. |
-| **Risk** | A combination of the probability of occurrence of harm and the severity of that harm. Risk = Frequency × Consequence. |
-| **Safety Function (SF)** | A function to be implemented by a Safety Instrumented System (SIS) that is intended to achieve or maintain a safe state of the process in response to a specific hazardous condition. |
-| **Safety Instrumented Function (SIF)** | Synonymous with Safety Function in the context of this standard. |
-| **Safety Instrumented System (SIS)** | An instrumented system used to implement one or more safety functions. Composed of sensors, logic solvers, and final elements. |
-| **Safety Integrity Level (SIL)** | A discrete level (1 through 4) corresponding to a range of probability of failure on demand for a safety function. SIL 1 is the lowest; SIL 4 is the highest. |
-| **Tolerable risk** | The maximum level of risk that is acceptable to the organization, typically defined by corporate risk criteria or regulatory requirements. |
-| **TMEL** | Target Mitigated Event Likelihood. The maximum tolerable frequency of a specific consequence, derived from corporate or regulatory risk criteria. |
-| **Performance Level (PL)** | A discrete level (PLa through PLe) used to specify the ability of a safety-related part of a control system to perform a safety function under foreseeable conditions, per ISO 13849-1. PLe is the highest. |
-| **Required Performance Level (PLr)** | The PL required for a safety function, determined by the risk graph method per ISO 13849-1 Annex A. |
-| **Category (B, 1, 2, 3, 4)** | Architecture category per ISO 13849-1, describing the structural and diagnostic requirements of the safety-related control system. Category 4 is the most capable. |
-| **MTTFd** | Mean Time To dangerous Failure (per channel). Expressed as Low (< 10 years), Medium (10–30 years), High (30–100 years), or Very High (> 100 years) per ISO 13849-1. |
-| **DCavg** | Average Diagnostic Coverage per ISO 13849-1. Classified as None (< 60%), Low (60–90%), Medium (90–99%), or High (≥ 99%). |
-| **PFHd** | Probability of Dangerous Failure per Hour. The ISO 13849 metric for high-demand / continuous mode safety functions; also used to express achieved PL as a numerical value. |
-| **Governing Standard** | The standard that applies to a given safety function, declared at the HA level. Values: `IEC 62061`, `IEC 61511`, `IEC 61508`, `ISO 13849`. Determines whether the SIL or PL pathway is used downstream. |
+## 3.1 Common Terms
 
-### 3.1 SIL Definitions (Low Demand Mode, per IEC 61508/61511)
+| Term                                                 | Definition                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ALARP**                                            | As Low As Reasonably Practicable. The principle that risk should be reduced until the cost of further reduction would be grossly disproportionate to the safety benefit gained.                                                                                                                                                                |
+| **Consequence**                                      | The outcome of a hazardous event, expressed in terms of harm to people, environment, or assets.                                                                                                                                                                                                                                                |
+| **Demand Mode**                                      | The operational mode describing how often a safety function is expected to be demanded. Low demand mode typically corresponds to an average demand frequency of not greater than once per year. High demand or continuous mode corresponds to a demand frequency greater than once per year or continuous exposure to the hazardous condition. |
+| **Deviation**                                        | A departure from the defined design intent of a process parameter, typically expressed as a guideword applied to that parameter during a HAZOP study.                                                                                                                                                                                          |
+| **Enabling Condition**                               | A condition that does not directly cause a hazardous event but must be present for an initiating event to propagate to a consequence.                                                                                                                                                                                                          |
+| **Existing Safeguard**                               | A risk reduction measure already present in the design prior to consideration of additional safety functions. May include inherent design features, mechanical protection devices, alarms with operator response, procedures, or existing instrumented functions.                                                                              |
+| **Guideword**                                        | A short word applied to a process parameter to suggest a deviation from design intent (e.g., NO, MORE, LESS), used in HAZOP studies.                                                                                                                                                                                                           |
+| **Hardware Fault Tolerance (HFT)**                   | The ability of a system to continue performing its safety function in the presence of hardware faults. HFT = N indicates that the system can tolerate N faults without loss of the safety function.                                                                                                                                            |
+| **Hazard**                                           | A potential source of harm.                                                                                                                                                                                                                                                                                                                    |
+| **Hazardous Event**                                  | The realization of a hazard under specific conditions, leading to potential harm.                                                                                                                                                                                                                                                              |
+| **HAZOP**                                            | Hazard and Operability Study. A structured and systematic technique for identifying hazards and operability problems in a process by examining deviations from defined design intent, typically using guidewords.                                                                                                                              |
+| **Independent Protection Layer (IPL)**               | A device, system, or action that is independent of the initiating event and independent of other protection layers, and that is capable of preventing a hazardous event or mitigating its consequences. An IPL must be effective, independent, auditable, and specifically designed or verified for the claimed risk reduction.                |
+| **Initiating Event**                                 | The first event in a sequence that, if not interrupted by protection layers, leads to a hazardous event and potential consequence.                                                                                                                                                                                                             |
+| **Layer of Protection Analysis (LOPA)**              | A semi-quantitative risk assessment method that evaluates the adequacy of independent protection layers against specific hazard scenarios to determine whether additional risk reduction is required and, if so, the integrity performance required.                                                                                           |
+| **MooN**                                             | An M-out-of-N voting architecture. The safety function acts when M out of N channels detect the hazardous condition. Example: 2oo3 means 2 out of 3 channels must agree.                                                                                                                                                                       |
+| **Node**                                             | A defined section of a process system examined during a HAZOP study, typically bounded by major equipment or significant changes in process conditions.                                                                                                                                                                                        |
+| **PFD (Probability of Failure on Demand)**           | The probability that a safety function will fail to perform its intended action when a demand occurs, typically used for low-demand mode SIL functions.                                                                                                                                                                                        |
+| **PFHd (Probability of Dangerous Failure per Hour)** | The average probability of a dangerous failure per hour, typically used for high-demand or continuous mode functions and in ISO 13849 performance calculations.                                                                                                                                                                                |
+| **Risk**                                             | A combination of the probability (or frequency) of occurrence of harm and the severity of that harm. Risk may be expressed qualitatively, semi-quantitatively, or quantitatively depending on the selected evaluation method.                                                                                                                  |
+| **Safety Function (SF)**                             | A function intended to achieve or maintain a safe state in response to a specific hazardous condition. A safety function may be implemented by a Safety Instrumented System (SIS) or by other risk reduction measures, depending on the governing standard and architecture.                                                                   |
+| **Safety Instrumented Function (SIF)**               | A safety function implemented by a Safety Instrumented System (SIS), typically assigned a Safety Integrity Level (SIL) under IEC 61511 or IEC 61508.                                                                                                                                                                                           |
+| **Safety Instrumented System (SIS)**                 | An instrumented system used to implement one or more safety instrumented functions. Composed of sensors, logic solvers, and final elements.                                                                                                                                                                                                    |
+| **Safety Integrity Level (SIL)**                     | A discrete level (1 through 4) corresponding to a range of required risk reduction performance for a safety instrumented function, expressed in terms of PFD (low demand) or PFHd (high demand/continuous mode). SIL 1 is the lowest; SIL 4 is the highest.                                                                                    |
+| **Tolerable Risk**                                   | The maximum level of risk that is acceptable to the organization, as defined by documented risk acceptance criteria or regulatory requirements.                                                                                                                                                                                                |
+| **TMEL (Target Mitigated Event Likelihood)**         | The maximum tolerable frequency of a defined consequence, derived from the organization’s documented risk acceptance criteria.                                                                                                                                                                                                                 |
+| **Performance Level (PL)**                           | A discrete level (PLa through PLe) used to specify the ability of a safety-related part of a control system to perform a safety function under foreseeable conditions, per ISO 13849-1. PLe is the highest.                                                                                                                                    |
+| **Required Performance Level (PLr)**                 | The performance level required for a safety function, determined using the ISO 13849-1 risk graph method or equivalent documented risk evaluation approach.                                                                                                                                                                                    |
+| **Category (B, 1, 2, 3, 4)**                         | Architectural classification per ISO 13849-1 describing the structural and diagnostic requirements of a safety-related control system. Category 4 provides the highest structural fault tolerance and diagnostic coverage.                                                                                                                     |
+| **MTTFd**                                            | Mean Time To Dangerous Failure (per channel), per ISO 13849-1. Classified as Low (< 10 years), Medium (10–30 years), High (30–100 years), or Very High (> 100 years).                                                                                                                                                                          |
+| **DCavg**                                            | Average Diagnostic Coverage per ISO 13849-1. Classified as None (< 60%), Low (60–90%), Medium (90–99%), or High (≥ 99%).                                                                                                                                                                                                                       |
+| **Governing Standard**                               | The functional safety standard applicable to a given safety function, declared at the hazard analysis stage. Determines the integrity determination pathway (SIL or PLr) and downstream verification framework.                                                                                                                                |
+# 3.2 SIL Definitions — High Demand / Continuous Mode
 
-| SIL | PFDavg Range | Risk Reduction Factor |
-|-----|-------------|----------------------|
-| SIL 1 | ≥ 10⁻² to < 10⁻¹ | 10 to 100 |
-| SIL 2 | ≥ 10⁻³ to < 10⁻² | 100 to 1,000 |
-| SIL 3 | ≥ 10⁻⁴ to < 10⁻³ | 1,000 to 10,000 |
+In high demand or continuous mode, integrity performance is expressed as **Probability of Dangerous Failure per Hour (PFHd)** rather than PFDavg.
 
-**Note:** SIL 4 is not addressed in IEC 61511 for the process industry. If a LOPA study indicates a requirement for SIL 4, the design shall be revisited to reduce the inherent risk or add non-SIS protection layers.
+|SIL|PFHd Range (Failures per Hour)|
+|---|---|
+|SIL 1|≥ 10⁻⁶ to < 10⁻⁵|
+|SIL 2|≥ 10⁻⁷ to < 10⁻⁶|
+|SIL 3|≥ 10⁻⁸ to < 10⁻⁷|
+|SIL 4|≥ 10⁻⁹ to < 10⁻⁸|
 
+**Notes:**
+
+- PFHd applies to high demand or continuous mode safety functions.
+    
+- IEC 61508 defines SIL 1 through SIL 4 for both low demand and high demand modes.
+    
+- IEC 61511 (process industry sector) addresses SIL 1 through SIL 3.
+    
+- The appropriate demand mode classification shall be documented during hazard analysis and shall determine the integrity calculation method used downstream.
+    
+
+---
+
+# 3.3 Demand Mode Classification
+
+Safety functions shall be classified as either:
+
+- **Low Demand Mode**, or
+    
+- **High Demand / Continuous Mode**
+    
+
+This classification shall be made during hazard analysis and recorded in the safety function entry.
+
+---
+
+### Low Demand Mode
+
+A safety function operates in low demand mode when:
+
+- The expected average frequency of demands is not greater than once per year, and
+    
+- The function is normally inactive and only acts in response to a hazardous condition.
+    
+
+Integrity metric: **PFDavg (Average Probability of Failure on Demand)**
+
+---
+
+### High Demand / Continuous Mode
+
+A safety function operates in high demand or continuous mode when:
+
+- The expected demand frequency is greater than once per year, or
+    
+- The hazardous condition is continuously present and the safety function must continuously monitor or control it.
+    
+
+Integrity metric: **PFHd (Probability of Dangerous Failure per Hour)**
 ### 3.2 PL Definitions (per ISO 13849-1)
 
-| PL | PFHd Range (per hour) | Approximate SIL Equivalence (informative) |
-|----|----------------------|------------------------------------------|
-| PLa | ≥ 10⁻⁵ to < 10⁻⁴ | — (below SIL 1) |
-| PLb | ≥ 3×10⁻⁶ to < 10⁻⁵ | — (below SIL 1) |
-| PLc | ≥ 10⁻⁶ to < 3×10⁻⁶ | ≈ SIL 1 |
-| PLd | ≥ 10⁻⁷ to < 10⁻⁶ | ≈ SIL 2 |
-| PLe | ≥ 10⁻⁸ to < 10⁻⁷ | ≈ SIL 3 |
+|PL|PFHd Range (per hour)|Approximate SIL Range (Informative Only)|
+|---|---|---|
+|PLa|≥ 10⁻⁵ to < 10⁻⁴|Below SIL 1|
+|PLb|≥ 3 × 10⁻⁶ to < 10⁻⁵|Below SIL 1|
+|PLc|≥ 10⁻⁶ to < 3 × 10⁻⁶|Approximately SIL 1|
+|PLd|≥ 10⁻⁷ to < 10⁻⁶|Approximately SIL 2|
+|PLe|≥ 10⁻⁸ to < 10⁻⁷|Approximately SIL 3|
 
-**Important:** The SIL/PL equivalence above is informative only. SIL and PL are not interchangeable without full calculation under their respective standards. They address partially overlapping but distinct risk assessment frameworks, and a numerical equivalence does not constitute cross-certification.
+**Notes:**
 
+- PFHd (Probability of Dangerous Failure per Hour) is the quantitative metric used to determine achieved Performance Level under ISO 13849-1.
+    
+- The SIL equivalence shown above is provided for general comparison of risk reduction performance ranges only.
+    
+- SIL and PL are derived using different methodologies and architectural requirements. Numerical overlap in PFHd ranges does not imply direct equivalence, interchangeability, or compliance under the alternate standard.
+    
+- The governing standard declared for a safety function determines the required calculation pathway, architectural constraints, validation method, and documentation requirements.
 ### 3.3 Minimum Hardware Fault Tolerance (per IEC 61511)
 
-| SIL | Minimum HFT (Type A) | Minimum HFT (Type B) | Typical Architecture |
-|-----|----------------------|----------------------|---------------------|
-| SIL 1 | 0 | 1 | 1oo1 or 1oo2 |
-| SIL 2 | 1 | 1 | 1oo2 or 2oo3 |
-| SIL 3 | 1 | 2 | 2oo3 or 1oo2D |
+IEC 61511 defines minimum architectural constraints for Safety Instrumented Functions (SIFs), including Hardware Fault Tolerance (HFT), systematic capability, and quantitative performance verification.
 
-**Note:** HFT requirements may be relaxed per IEC 61511 Clause 11.4 (Route 2H) when supported by prior use evidence and quantitative analysis. The architectural constraints above represent the base requirements.
+The table below summarizes typical minimum Hardware Fault Tolerance expectations for SIL claims under IEC 61511 (Route 1H approach). Final determination shall be confirmed against the applicable edition of IEC 61511 and the subsystem type (sensor, logic solver, or final element).
 
+|SIL|Typical Minimum HFT|Typical Architecture Examples|
+|---|---|---|
+|SIL 1|0|1oo1|
+|SIL 2|1|1oo2, 2oo3|
+|SIL 3|1 or 2*|2oo3, 1oo2D|
+
+* Higher HFT may be required depending on subsystem type, systematic capability, and failure rate data.
+
+**Notes:**
+
+- HFT = N indicates that the subsystem can tolerate N dangerous hardware faults without loss of the safety function.
+    
+- Architectural requirements apply separately to sensors, logic solvers, and final elements.
+    
+- Quantitative verification of PFDavg (or PFHd for high demand mode) is always required in addition to architectural constraints.
+    
+- IEC 61511 allows the use of **Route 2H**, where reduced HFT may be justified based on prior use evidence, proven-in-use data, and quantitative reliability analysis.
+    
+- Architectural compliance alone does not guarantee achievement of the required SIL.
 ---
 
-## 4. Numbering and Identification
 
-### 4.1 Hazard Analysis Entry ID
+## # 4. Numbering and Identification
+
+## 4.1 Hazard Analysis Node ID
 
 **Format:** `HA-XXX-NNN`
 
-**One HA document is produced per project.** The `HA-XXX-NNN` identifier refers to a **node entry** within that project-level HA document, not to a standalone document per entry. Each node entry may contain multiple scenarios (e.g., HA-PRES-001, Scenario 1; HA-PRES-001, Scenario 2). For example, `HA-PRES-001` is the first pressure-system node recorded in the project's HA document — it is not a separate file.
+One Hazard Analysis (HA) document is produced per project.
 
-| Component | Description | Example |
-|-----------|-------------|---------|
-| `HA` | Entry type prefix — Hazard Analysis | HA |
-| `XXX` | System abbreviation code (see Section 4.3) | PRES |
-| `NNN` | Sequential node number within that system | 001 |
+The `HA-XXX-NNN` identifier refers to a **Node** within that project-level HA document. It does not represent a standalone document.
 
-**Examples:**
+Each Node represents a defined process boundary examined during the hazard analysis.
 
-- `HA-PRES-001` → Hazard Analysis entry for Pressure system, first node (may contain multiple scenarios)
-- `HA-TEMP-003` → Hazard Analysis entry for Temperature system, third node
-- `HA-FIRE-001` → Hazard Analysis entry for Fire protection system, first node
-
-### 4.2 Safety Function ID
-
-**Format:** `SF-XXX-NNN`
-
-| Component | Description | Example |
-|-----------|-------------|---------|
-| `SF` | Document type prefix — Safety Function | SF |
-| `XXX` | System abbreviation code (see Section 4.3) | PRES |
-| `NNN` | Sequential safety function number within that system | 001 |
+|Component|Description|Example|
+|---|---|---|
+|`HA`|Hazard Analysis prefix|HA|
+|`XXX`|System abbreviation code (see Section 4.3)|PRES|
+|`NNN`|Sequential node number within that system|001|
 
 **Examples:**
 
-- `SF-PRES-001` → Safety Function for Pressure system, first function
-- `SF-TEMP-002` → Safety Function for Temperature system, second function
-- `SF-LEV-001` → Safety Function for Level system, first function
+- `HA-PRES-001` → First Pressure-system node
+    
+- `HA-TEMP-003` → Third Temperature-system node
+    
+- `HA-FIRE-001` → First Fire protection node
+    
 
-**One safety function per identified hazard scenario.** If a single HAZOP deviation produces multiple distinct hazard scenarios requiring independent safety functions, each receives a separate SF number.
-
-### 4.3 System Abbreviation Codes
-
-| Code | System Type | Description |
-|------|-------------|-------------|
-| PRES | Pressure | Overpressure, underpressure, pressure containment |
-| TEMP | Temperature | High temperature, low temperature, thermal runaway |
-| FLOW | Flow | High flow, low flow, reverse flow, no flow |
-| LEV | Level | High level, low level, overflow, dry running |
-| FIRE | Fire | Fire detection and suppression |
-| TOX | Toxic | Toxic gas/liquid release detection and mitigation |
-| COMB | Combustible | Combustible gas detection and mitigation |
-| COMP | Composition | Off-spec composition, contamination |
-| REAC | Reaction | Reaction runaway, exothermic control |
-| MECH | Mechanical | Rotating equipment, vibration, overspeed |
-| ELEC | Electrical | Electrical safety, arc flash, ground fault |
-| ENV | Environmental | Environmental release, containment failure |
-| GUARD | Machine guarding | Access door interlocks, light curtains, two-hand control, enabling device functions (ISO 13849 PL path) |
-
-**Adding new codes:** New system abbreviation codes may be added for project-specific needs. The code shall be 3–4 uppercase letters, mnemonic, and documented on the project Standard Definitions sheet.
-
-### 4.4 Integrity Target Assignment Rules
-
-Integrity targets shall be determined analytically through LOPA (SIL path) or risk graph (PL path), not assigned by assumption. The following rules govern integrity target assignment:
-
-**SIL path (IEC 61511 / IEC 62061):**
-
-1. **SIL 1** is the minimum for any safety instrumented function identified through HAZOP/LOPA.
-2. **SIL 3** is the maximum addressed by this standard per IEC 61511 process sector practice.
-3. If LOPA indicates no SIL requirement, the function may be implemented as a non-safety control function or alarm, documented accordingly.
-4. If LOPA indicates a SIL 4 requirement, the design shall be reviewed to reduce inherent risk, add non-SIS IPLs, or re-evaluate consequence severity. SIL 4 is not permitted under IEC 61511.
-5. SIL targets shall be documented in the HA safety function identification output (Section 7.4) with full LOPA traceability and the governing standard identified, then carried forward to the SRS entry (SF-XXX-NNN) for complete specification.
-6. The SIL target determines the minimum architectural requirements (HFT) and diagnostic coverage for the implementing system per IEC 61511. Where inherent DU failure modes remain, the SIL target also constrains the maximum allowable proof test interval.
-
-**PL path (ISO 13849):**
-
-1. The PLr is determined by the ISO 13849-1 Annex A risk graph. Parameters S, F, and P are assessed for each safety function, and the graph output is the PLr.
-2. PLr assignments range from PLa (lowest) to PLe (highest).
-3. PLr shall be documented in the HA safety function identification output (Section 7.4) with the risk graph parameters recorded, and the governing standard identified as `ISO 13849`.
-4. The PLr determines the required architecture Category, MTTFd, and DCavg for the implementing system per ISO 13849-1. Proof test intervals are not calculated on the PL path — integrity is verified through architecture Category, MTTFd, and DCavg as described in the SRS Standard Section 6B.
+Node identifiers are immutable and shall not be renumbered after issuance.
 
 ---
 
+## 4.2 Hazard Analysis Row ID (Atomic Scenario Identifier)
+
+Each hazard scenario within a node shall be recorded as an atomic **Hazard Analysis Row**.
+
+**Format:**  
+`HA-XXX-NNN-R##`
+
+Where:
+
+- `R##` is the sequential row number within the node.
+    
+
+Example:
+
+- `HA-PRES-001-R03` → Third hazard scenario within Node HA-PRES-001
+    
+
+A Hazard Analysis Row represents:
+
+> One deviation from design intent, resulting from a specific initiating cause, leading to a defined consequence.
+
+Each Row:
+
+- Shall represent one initiating cause.
+    
+- Shall not combine multiple independent causes into a single row.
+    
+- Shall contain one risk evaluation decision.
+    
+
+Row identifiers are immutable and shall not be renumbered. Rows may be retired but shall not be reassigned.
+
+The Hazard Analysis Row ID is the primary traceability anchor for:
+
+- Required risk reduction measures
+    
+- Safety Functions
+    
+- Non-instrumented mitigations
+    
+- SRS entries
+    
+- Verification artifacts
+    
+
+---
+
+## 4.3 Safety Function Identification and Traceability
+
+Where a Hazard Analysis Row determines that additional risk reduction is required through an instrumented protective function, a **Safety Function identifier** shall be assigned.
+
+Safety Function identifiers use the format:
+
+`SF-XXX-NNN`
+
+Where:
+
+- `XXX` — System abbreviation code
+    
+- `NNN` — Sequential safety function number within that system
+    
+
+Safety Function numbering, governance rules, and lifecycle control are defined in the Safety Requirements Specification (SRS) Standard (`03_SRS_Standard`).
+
+The Hazard Analysis document shall:
+
+- Record the Safety Function identifier in the corresponding Hazard Analysis Row.
+    
+- Record the governing standard (IEC 61511, IEC 62061, ISO 13849, etc.).
+    
+- Record the required integrity target (SIL or PLr).
+    
+- Maintain traceability to the corresponding SRS entry.
+    
+
+Multiple Hazard Analysis Rows may reference the same Safety Function identifier.
+
+The required integrity target of a Safety Function shall be governed by the most demanding contributing Hazard Analysis Row unless otherwise justified through documented analysis.
+
+---
+
+## 4.4 System Abbreviation Codes
+
+System abbreviation codes shall be used consistently across:
+
+- Hazard Analysis (`HA-XXX-NNN`)
+    
+- Functional Requirements (`FR-XXX-NNN`)
+    
+- Safety Functions (`SF-XXX-NNN`)
+    
+- Constraints (`CON-XXX-NNN`)
+    
+- Drawings (as applicable)
+    
+
+|Code|System Type|Description|
+|---|---|---|
+|PRES|Pressure|Overpressure, underpressure, containment|
+|TEMP|Temperature|High/low temperature, thermal runaway|
+|FLOW|Flow|High/low flow, reverse, no flow|
+|LEV|Level|High/low level, overflow, dry running|
+|FIRE|Fire|Fire detection and suppression|
+|TOX|Toxic|Toxic release detection and mitigation|
+|COMB|Combustible|Combustible gas detection and mitigation|
+|COMP|Composition|Off-spec composition, contamination|
+|REAC|Reaction|Reaction runaway, exothermic control|
+|MECH|Mechanical|Overspeed, vibration, rotating equipment|
+|ELEC|Electrical|Electrical hazards, arc flash|
+|ENV|Environmental|Environmental release, containment failure|
+|GUARD|Machine guarding|Interlocks, light curtains, enabling devices (ISO 13849 PL path)|
+
+New system codes may be added for project-specific needs. Codes shall be:
+
+- 3–4 uppercase letters
+    
+- Mnemonic
+    
+- Documented in the project definitions sheet
+    
+
+Identifier consistency across lifecycle documents is mandatory.
+
+---
+
+## 4.5 Integrity Target Assignment Rules
+
+Integrity targets shall be determined analytically through:
+
+- LOPA (SIL path) for IEC 61511 / IEC 62061 systems
+    
+- Risk Graph (PL path) for ISO 13849 systems
+    
+
+Integrity targets shall not be assigned by assumption or convention.
+
+---
+
+### SIL Path (IEC 61511 / IEC 62061)
+
+1. SIL targets shall be derived from documented LOPA analysis.
+    
+2. SIL 1 is the minimum SIL for a Safety Instrumented Function.
+    
+3. SIL 3 is the maximum addressed under this standard for the process sector.
+    
+4. If analysis indicates no required SIL, the mitigation may be implemented as a non-safety function and documented accordingly.
+    
+5. If analysis indicates SIL 4, inherent risk shall be reduced prior to reassessment.
+    
+6. The SIL target shall be recorded in the Hazard Analysis Row and carried forward to the corresponding SRS entry.
+    
+7. The SIL target governs:
+    
+    - Minimum Hardware Fault Tolerance (HFT)
+        
+    - Diagnostic coverage requirements
+        
+    - Maximum proof test interval where applicable
+        
+
+---
+
+### PL Path (ISO 13849)
+
+1. The Required Performance Level (PLr) shall be determined using the ISO 13849-1 Annex A risk graph.
+    
+2. PLr shall be recorded in the Hazard Analysis Row.
+    
+3. PLr assignments range from PLa through PLe.
+    
+4. The PLr governs:
+    
+    - Architecture Category
+        
+    - MTTFd
+        
+    - DCavg
+        
+5. Proof test intervals are not calculated under the PL path. Integrity is demonstrated through compliance with Category, MTTFd, and DCavg requirements as defined in the SRS Standard.
+
+---
+# 4. Hazard Analysis Table Structure
+
+## 4.1 General Structure
+
+The Hazard Analysis (HA) document shall be organized by **Node** (`HA-XXX-NNN`). Each Node represents a defined process boundary examined during the study.
+
+Within each Node, individual hazard scenarios shall be recorded as **atomic Hazard Analysis Rows**.
+
+Each Hazard Analysis Row shall be uniquely identified as:
+
+HA-XXX-NNN-R##
+
+Where:
+
+- `HA` — Hazard Analysis identifier prefix
+    
+- `XXX` — System abbreviation code
+    
+- `NNN` — Node number within the system
+    
+- `R##` — Sequential row number within the node
+    
+
+The row identifier is immutable and shall not be renumbered after issuance. Rows may be retired but shall not be reassigned.
+
+The atomic Hazard Analysis Row is defined as:
+
+> A single deviation from design intent, resulting from a specific initiating cause, leading to a defined consequence.
+
+Each row shall represent one initiating cause. If multiple causes exist for the same deviation and consequence, they shall be recorded as separate rows.
+
+---
+
+## 4.2 Section A — Scenario Definition (HAZOP Structure)
+
+Each Hazard Analysis Row shall include the following scenario definition fields, aligned with IEC 61882:
+
+|Field|Description|
+|---|---|
+|**HA Row ID**|Unique identifier (`HA-XXX-NNN-R##`)|
+|**Node ID**|Parent node identifier|
+|**Parameter**|Process variable under examination (pressure, flow, temperature, speed, etc.)|
+|**Guideword / Deviation**|Structured deviation from design intent (e.g., NO, MORE, LESS, REVERSE)|
+|**Operating Mode**|Mode in which the deviation is evaluated (normal, startup, shutdown, degraded, maintenance)|
+|**Initiating Cause**|Specific initiating event leading to the deviation|
+|**Enabling Conditions**|Preconditions required for the initiating cause to propagate (if applicable)|
+|**Consequence**|Defined harm outcome (people, environment, asset, mission impact)|
+|**Existing Safeguards**|Current protection layers or design features present prior to additional mitigation|
+
+The Design Intent for the node shall trace to one or more Functional Requirement identifiers (`FR-XXX-NNN`).
+
+---
+
+## 4.3 Section B — Risk Evaluation Core Fields
+
+Each Hazard Analysis Row shall declare the risk evaluation method used and document the basis for the risk decision.
+
+The following fields are mandatory for all rows:
+
+|Field|Description|
+|---|---|
+|**Severity Category**|Classification per corporate or regulatory risk criteria|
+|**Risk Evaluation Method**|Declared method: Risk Matrix, LOPA, or ISO 13849 Risk Graph|
+|**Tolerable Risk Reference**|Reference to defined risk acceptance criteria|
+|**Initial Risk Result**|Result of evaluation before additional mitigation|
+|**Additional Risk Reduction Required?**|Yes / No determination|
+
+Risk evaluation shall be conducted using a documented and repeatable method. Risk acceptance criteria shall be defined prior to evaluation.
+
+Risk Priority Number (RPN) methodology shall not be used for SIL or PL determination.
+
+---
+
+## 4.4 Section C — LOPA Extension (IEC 61511 Path)
+
+Where the Risk Evaluation Method is declared as LOPA, the following additional fields shall be completed:
+
+|Field|Description|
+|---|---|
+|**Initiating Event Frequency**|Numeric estimate (events per year)|
+|**Credited Independent Protection Layers (IPLs)**|List of IPLs meeting independence criteria|
+|**IPL Risk Reduction Factors**|Assigned PFD or RRF values|
+|**Target Mitigated Event Likelihood (TMEL)**|Maximum tolerable event frequency|
+|**Required Risk Reduction Factor (RRF)**|Calculated required risk reduction|
+|**Required SIL**|SIL 1–3 per IEC 61511|
+
+Detailed LOPA calculations may reside in a supporting worksheet or appendix, provided the HA Row ID is clearly referenced.
+
+If LOPA indicates SIL 4, inherent risk shall be reduced through non-SIS measures prior to reassessment.
+
+---
+
+## 4.5 Section D — ISO 13849 Risk Graph Extension (PL Path)
+
+Where the Risk Evaluation Method is declared as ISO 13849 Risk Graph, the following fields shall be completed:
+
+|Field|Description|
+|---|---|
+|**Severity (S)**|S1 or S2 per ISO 13849|
+|**Frequency / Exposure (F)**|F1 or F2|
+|**Possibility of Avoidance (P)**|P1 or P2|
+|**Required Performance Level (PLr)**|PLa through PLe|
+
+The resulting PLr shall be recorded as the required integrity performance target.
+
+SIL and PLr shall not be interchanged without formal justification and recalculation under the governing standard.
+
+---
+
+## 4.6 Section E — Mitigation and Traceability
+
+If additional risk reduction is required, each HA Row shall identify exactly one:
+
+**Primary Risk Reduction Measure (PRRM)**
+
+The PRRM shall be assigned a stable identifier:
+
+- `SF-XXX-NNN` — Safety Function (instrumented protective function)
+    
+- `M-XXX-NNN` — Non-instrumented mitigation (mechanical, design, administrative)
+    
+
+The following fields shall be recorded:
+
+|Field|Description|
+|---|---|
+|**Primary Risk Reduction Measure ID**|Identifier of required mitigation|
+|**Mitigation Type**|SIF/SF, Mechanical, Administrative, Design Change|
+|**Governing Standard**|IEC 61511, IEC 62061, ISO 13849, etc. (if applicable)|
+|**Demand Mode**|Low demand, high demand, or continuous (if SIF)|
+|**Integrity Target**|Required SIL or PLr|
+|**SRS Link**|Corresponding SRS identifier (`SF-XXX-NNN`)|
+|**Verification Path**|FAT, SAT, proof test, inspection, demonstration|
+|**Status**|Open, Accepted, Implemented, Verified, Retired|
+
+Multiple HA Rows may reference the same mitigation identifier. Integrity targets shall be governed by the most demanding contributing hazard scenario unless explicitly justified.
+
+---
+
+## 4.7 Governance Rules
+
+1. Each Hazard Analysis Row shall represent a single initiating cause.
+    
+2. Each row requiring additional mitigation shall identify one Primary Risk Reduction Measure.
+    
+3. Risk evaluation methods shall not be mixed within a single row.
+    
+4. All identifiers (`HA-XXX-NNN-R##`, `SF-XXX-NNN`, `M-XXX-NNN`) are immutable.
+    
+5. Hazard Analysis Rows shall maintain bidirectional traceability to:
+    
+    - Functional Requirements (`FR-XXX-NNN`)
+        
+    - Safety Requirements (`SF-XXX-NNN`)
+        
+    - Implementing artifacts (drawings, logic, hardware)
+        
+    - Verification evidence
+        
+
+Traceability shall be maintained through the Requirements Traceability Matrix (RTM).
+
+---
+
+## 4.8 Lifecycle Integration
+
+The HA Table Structure supports:
+
+- Concept Design — hazard identification and initial risk evaluation
+    
+- Preliminary Design — SIL/PLr determination and mitigation definition
+    
+- Detailed Design — SRS development and architectural implementation
+    
+- Verification — FAT/SAT and proof testing
+    
+- Periodic Revalidation — hazard reassessment per lifecycle requirements
+    
+
+The Hazard Analysis Table is a controlled lifecycle artifact and shall be governed under formal revision control.
 ## 5. HAZOP Methodology
 
 ### 5.1 Study Preparation
