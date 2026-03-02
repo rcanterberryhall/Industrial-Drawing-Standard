@@ -78,7 +78,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200
   },
   "right": {
     "id": "1c0b12f32ba87815",
@@ -196,8 +196,6 @@
     "05_FMEA_Standard.md.tmp.372151.1772125750873",
     "05_FMEA_Standard.md.tmp.372151.1772125729992",
     "05_FMEA_Standard.md.tmp.372151.1772125708976",
-    "05_FMEA_Standard.md.tmp.372151.1772125690890",
-    "01_Functional_Requirements_Standard.md",
-    "00_Safety_Documentation_Standard.md"
+    "05_FMEA_Standard.md.tmp.372151.1772125690890"
   ]
 }
