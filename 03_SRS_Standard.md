@@ -1,5 +1,5 @@
 # Safety Requirements Specification Standard
-## SRS Methodology for Safety Instrumented Functions
+## SRS Methodology for Safety Functions (SIL + PLr)
 
 **Status:** Draft
 **Scope:** Methodology for producing a Safety Requirements Specification (SRS) for industrial control systems. Defines the one-per-project SRS document structure, SF entry format, and all reliability calculation methods (PFDavg, SIL verification, CCF/beta analysis) used to design safety instrumented functions to their required SIL target.
@@ -20,795 +20,1704 @@
 
 ---
 
-## 1. Purpose and Scope
+# # 1. Purpose and Scope
 
-### 1.1 Purpose
+## 1.1 Purpose
 
-This standard defines the methodology for producing and maintaining a Safety Requirements Specification (SRS) for industrial control system projects. The SRS is the bridge between the Hazard Analysis (HA) — which identifies what must be protected against — and the FMEA and drawings — which define and verify how that protection is implemented.
+This standard defines the required structure and methodology for producing a **Safety Requirements Specification (SRS)** within the Integrated Industrial System Lifecycle Framework.
 
-Each safety function (SF-XXX-NNN) protects people and equipment from the consequences of hazardous events related to a process function defined in the Functional Requirements Standard (`01_Functional_Requirements_Standard`). The corresponding functional requirement (FR-XXX-NNN) defines the process context from which the hazard arises.
+The SRS is the project-level authority document that defines:
 
-The SRS answers three questions for every identified safety function:
+- Required protective behavior for each Safety Function (`SF-XXX-NNN`)
+    
+- Required integrity target (SIL or PLr)
+    
+- Governing standard
+    
+- Verification metric and calculation pathway
+    
+- Credited assumptions used in integrity verification
+    
+- Traceability to Hazard Analysis and downstream implementation
+    
 
-1. **What must the safety function do?** (functional requirements: setpoints, voting, response time, reset)
-2. **How well must it do it?** (integrity requirements: SIL, PFDavg, proof test interval)
-3. **How is it built?** (architecture: sensor voting, HFT, separation, implementing sheets)
-
-This standard also contains the authoritative reliability calculation methodology — PFDavg formulas, SIL verification, and common cause failure analysis — which belong here because they are design-intent mathematics used to specify and verify that the SRS integrity targets are achievable.
-
-### 1.2 Scope
-
-**One SRS document is produced per project.** The SRS document contains one entry per safety function. Each entry is identified by `SF-XXX-NNN`, matching the safety function identifier assigned during the HA/LOPA study.
-
-This standard applies to:
-
-- Production of SRS entries for all safety instrumented functions identified through HAZOP and LOPA
-- PFDavg and SIL verification calculations supporting each SF entry
-- Common cause failure (CCF) analysis and beta factor scoring
-- Architectural constraint verification per IEC 61508-2
-- Proof test interval determination (if needed)
-
-This standard does **not** cover:
-
-- HAZOP and LOPA methodology — see the Hazard Analysis Standard
-- FMEA worksheet structure — see the FMEA Standard (the FMEA consumes SRS entries as input and verifies the hardware achieves the targets set here)
-- Electrical drawing conventions — see the Industrial Systems Drawing Standard
-
-### 1.3 Design Philosophy
-
-**The SRS owns the maths.** Failure rate calculations, PFDavg formulas, architectural constraint checks, and beta factor scoring are design-intent activities. They define what the design must achieve before any hardware is selected or analyzed. Placing them in the SRS — not the FMEA — keeps the intent separate from the verification. The FMEA checks whether the physical hardware matches the SRS targets; it does not define those targets.
-
-**Where proof testing is required, the SRS is the authority for proof test intervals.** Proof testing is required only where the FMEA identifies inherent DU failure modes — failures that cannot be eliminated by architectural design. The design objective is to minimize inherent DU through diagnostic coverage, thereby minimizing or eliminating the need for proof testing. Where proof testing is required, the proof test interval (T_I) appears in the SRS, in the FMEA (as a calculation input), in the drawing title block, and in the proof test procedure. If these ever disagree, the SRS value governs. Changes to T_I require an SRS revision followed by FMEA update.
+Hazard Analysis assigns integrity targets and identifies required Safety Functions.  
+The SRS translates those determinations into explicit, testable safety requirements.
 
 ---
 
-## 2. Standards References
+## 1.2 Scope
 
-| Standard | Title | Application |
-|----------|-------|-------------|
-| IEC 61511-1 | Functional safety — Safety instrumented systems for the process industry | SRS requirements (Clause 10), SIL targets, proof testing |
-| IEC 61511-2 | Functional safety — Guidelines for the application of IEC 61511-1 | Practical guidance for SRS preparation |
-| IEC 61508-1 | Functional safety — General requirements | Safety lifecycle, SIL framework |
-| IEC 61508-2 | Functional safety — Requirements for E/E/PE safety-related systems | PFDavg formulas, SFF, architectural constraints (Route 1H) |
-| IEC 61508-6 | Functional safety — Guidelines on the application of Parts 2 and 3 | PFDavg calculation annexes, beta factor scoring (Annex D) |
-| Hazard Analysis Standard | HAZOP and LOPA methodology | Source of SF-XXX-NNN identifiers, SIL targets, HA-XXX-NNN references |
-| FMEA Standard | Failure Modes and Effects Analysis | Consumes SRS entry data; verifies hardware achieves SRS targets |
+This standard governs:
 
----
+- The structure of the project SRS document
+    
+- Required content for each Safety Function entry
+    
+- Integrity verification methodology (SIL and PL pathways)
+    
+- Declaration and governance of integrity assumptions
+    
+- CD / PD / DD maturity expectations
+    
+- Traceability requirements
+    
 
-## 3. Definitions and Terminology
+This standard applies to Safety Functions governed by:
 
-Terms used in this standard are consistent with the FMEA Standard definitions. Key terms:
+- IEC 61511
+    
+- IEC 62061
+    
+- ISO 13849
+    
 
-| Term | Symbol | Definition |
-|------|--------|------------|
-| Probability of Failure on Demand (average) | PFDavg | The time-averaged probability that the safety function will fail to perform on demand. Primary metric for low-demand-mode SIFs. |
-| Probability of Dangerous Failure per Hour | PFH | Failure rate metric for high-demand or continuous-mode SIFs (demand rate > 1 per year). |
-| Dangerous Failure Rate | lambda_D | Total rate of failures that prevent the safety function from acting on demand. |
-| Dangerous Undetected | lambda_DU | Dangerous failures not detected by automatic diagnostics; revealed by proof test or demand. |
-| Dangerous Detected | lambda_DD | Dangerous failures detected automatically; repair can begin within MTTR. |
-| Mean Time to Restoration | MTTR | Average time from detection of a dangerous detected failure to restoration of the function. |
-| Proof Test Interval | T_I | Maximum time between comprehensive proof tests. A critical parameter in PFDavg. |
-| Common Cause Failure | CCF | Simultaneous failure of multiple redundant channels from a single shared cause. |
-| Beta Factor | beta | Fraction of dangerous undetected failures that are common cause (affect all redundant channels simultaneously). |
-| Safe Failure Fraction | SFF | Fraction of total failure rate that is safe or dangerous-detected: SFF = (lambda_SD + lambda_SU + lambda_DD) / (lambda_total). |
-| Hardware Fault Tolerance | HFT | Number of hardware faults tolerable before the safety function is lost. HFT=1 means two simultaneous faults are needed to cause loss. |
-| Safety Integrity Level | SIL | Discrete level (1–3 per IEC 61511) representing required SIF reliability. |
-| Performance Level | PL | Discrete level (PLa–e per ISO 13849-1) representing the ability of a safety-related control system to perform a safety function. PLe is the highest. |
-| Required Performance Level | PLr | The PL required for a safety function, determined by risk graph per ISO 13849-1 Annex A. |
-| Mean Time to dangerous Failure | MTTFd | Average time to dangerous failure per channel (ISO 13849-1). Classified as Low (< 10 yr), Medium (10–30 yr), High (30–100 yr). |
-| Average Diagnostic Coverage | DCavg | Fraction of dangerous failures detected by diagnostics, averaged across the system (ISO 13849-1). None < 60%, Low 60–90%, Medium 90–99%, High ≥ 99%. |
-| Category | — | Architecture category per ISO 13849-1 (B, 1, 2, 3, 4), combining structural topology with requirements for MTTFd and DCavg. |
-| Probability of Dangerous Failure per Hour (ISO 13849) | PFHd | The ISO 13849 metric expressing achieved PL as a numerical rate. Used for verification in Section 6B. |
-
-### 3.1 SIL Definitions (Low Demand Mode, per IEC 61508/61511)
-
-| SIL | PFDavg Range | Risk Reduction Factor |
-|-----|-------------|----------------------|
-| SIL 1 | ≥ 10⁻² to < 10⁻¹ | 10 to 100 |
-| SIL 2 | ≥ 10⁻³ to < 10⁻² | 100 to 1,000 |
-| SIL 3 | ≥ 10⁻⁴ to < 10⁻³ | 1,000 to 10,000 |
-
-**Note:** SIL 4 is not addressed in IEC 61511 for the process industry. If a LOPA study indicates SIL 4 is required, the design shall be revisited to reduce inherent risk or add non-SIS protection layers.
+Each Safety Function declares its governing standard and uses the corresponding verification pathway.
 
 ---
 
-## 4. Numbering and Identification
+## 1.3 Position Within the Lifecycle
 
-### 4.1 SRS Document ID
+Within the lifecycle authority structure:
 
-**Format:** `SRS-[Project]`
+- The Functional Requirements Specification (FRS) defines intended system behavior.
+    
+- Hazard Analysis identifies hazardous scenarios and assigns integrity targets.
+    
+- The SRS defines required protective behavior and integrity performance.
+    
+- Architecture and implementation satisfy both FRS and SRS.
+    
+- FMEA evaluates failure behavior and confirms integrity assumptions.
+    
+- FAT/SAT validate implemented behavior against requirements.
+    
 
-The SRS is a single project-level document. Its identifier is the project code, not a function code. Example: `SRS-RefineryXYZ`.
-
-### 4.2 SRS Entry ID
-
-**Format:** `SF-XXX-NNN`
-
-Each safety function entry within the SRS is identified by the safety function identifier assigned in the HA/LOPA study. The same `SF-XXX-NNN` identifier is used throughout the documentation suite — in the HA, in the SRS, on drawing title blocks, in the FMEA scope, and in SAT/PT documents.
-
-| Component | Description | Example |
-|-----------|-------------|---------|
-| `SF` | Safety Function prefix | SF |
-| `XXX` | System abbreviation code (see Section 4.3) | PRES |
-| `NNN` | Sequential safety function number within that system | 001 |
-
-**Examples:**
-
-- `SF-PRES-001` → Safety Function for Pressure system, first function (SRS entry within SRS-RefineryXYZ)
-- `SF-TEMP-002` → Safety Function for Temperature system, second function
-- `SF-LEV-001` → Safety Function for Level system, first function
-
-### 4.3 System Abbreviation Codes
-
-| Code | System | Examples |
-|------|--------|----------|
-| PRES | Pressure protection | Overpressure, underpressure, relief |
-| TEMP | Temperature protection | High temperature, thermal runaway |
-| FLOW | Flow protection | Low flow, reverse flow, overflow |
-| LEV | Level protection | High level, low level, overflow |
-| FIRE | Fire and gas detection | Fire detection, gas detection |
-| TOX | Toxic release protection | H2S, CO, toxic gas |
-| COMB | Combustible gas protection | LEL monitoring, explosion prevention |
-| COMP | Composition protection | pH, O2, concentration |
-| REAC | Reaction protection | Runaway reaction, exotherm |
-| MECH | Mechanical protection | Vibration, overspeed, displacement |
-| ELEC | Electrical protection | Arc flash, ground fault, overload |
-| ENV | Environmental protection | Spill containment, emissions |
+The SRS establishes the safety requirements that architecture and implementation must satisfy.
 
 ---
 
-## 5. SRS Entry Structure
+## 1.4 Design Principles
 
-### 5.1 Required Fields per Entry
+### 1.4.1 Protective Behavior Definition
 
-Each SF-XXX-NNN entry within the SRS document shall contain all of the following fields:
+Each Safety Function entry shall define:
 
-| Section | Content Required |
-|---------|-----------------|
-| **Header** | SF ID (SF-XXX-NNN), SF name, Governing Standard, Integrity Target (SIL level or PL level), source HA entry (HA-XXX-NNN), revision |
-| **Functional Requirements** | Trip setpoint(s), voting logic description, required response time (sensor to final element action), reset mode (manual/auto), bypass conditions |
-| **Integrity Requirements** | SIL target and required PFDavg, or PL target (PLr) and required PFHd — per governing standard; proof test interval (T_I) if SIL path and inherent DU exists; required diagnostic coverage; maximum MTTR assumption (SIL path) or MTTFd / DCavg / Category (PL path) |
-| **Architecture** | Sensor subsystem (voting, device count, HFT), logic solver (redundancy, HFT), final element (redundancy, HFT), physical separation requirements |
-| **Interface Requirements** | Sensor tags and sheet references, logic solver location and sheet, final elements with tag and sheet references |
-| **Bypass Requirements** | Permitted bypass conditions, maximum bypass duration per SIL level, required compensating measures, authorization requirements |
-| **Failure Mode Requirements** | Required safe state on demand, action on detected failure (DD alarm vs. automatic safe-state action), action on diagnostic alarm |
-| **Implementing Sheets** | Drawing sheet numbers implementing this SF |
-| **Traceability** | FMEA reference, SAT reference, proof test reference |
+- Triggering condition
+    
+- Required protective action
+    
+- Safe state
+    
+- Reset philosophy
+    
+- Bypass philosophy (if permitted)
+    
+- Required response time
+    
+- Voting/category intent at the requirement level
+    
 
-### 5.2 Worked Example: SF-PRES-001
-
-```
-SF-PRES-001: Overpressure Protection — Refinery Vessel XYZ
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Header:
-  SF ID:              SF-PRES-001
-  Description:        High-pressure shutdown for Vessel XYZ
-  Governing Standard: IEC 62061
-  Integrity Target:   SIL 3
-  Source HA:          HA-PRES-001, Scenario 1
-  Revision:           A
-
-Functional Requirements:
-  - Monitor vessel pressure via three independent transmitters
-    (+300-B301.1, +300-B301.2, +300-B301.3; Sheet 301)
-  - Trip on 2-of-3 voting at high-high setpoint (170 psig, per HA-PRES-001)
-  - De-energize safety relay (+200-K201.1) to close isolation valve XV-106
-  - Response time: < 1 second from setpoint to valve closure initiation
-  - Manual reset required after trip (no auto-reset permitted)
-  - Channel bypass permitted for single-channel testing only (1oo2 remaining)
-
-Integrity Requirements:
-  - SIL 3: PFDavg target < 1.0E-03
-  - Proof test interval: 6 months (see Section 6 calculations)
-  - Required DC: ≥ 60% for sensors, ≥ 90% for logic solver
-  - Maximum MTTR assumption: 8 hours
-
-Architecture:
-  - Sensor:        2oo3 voting, HFT = 1 (three independent transmitters)
-  - Logic Solver:  1oo1, safety-rated PLC (HFT = 0 with SFF ≥ 90%)
-  - Final Element: 1oo1, de-energize-to-trip relay (HFT = 0, SFF = 85.0% — Route 2H prior use applied)
-
-Interface Requirements:
-  - Sensors:        +300-B301.1, .2, .3 — Sheet 301 (Cabinet +300)
-  - Logic Solver:   Safety PLC A201.1 — Sheet 201 (Cabinet +200)
-  - Final Element:  Safety Relay +200-K201.1 — Sheet 201 (Cabinet +200)
-                    ESD Valve XV-106 Solenoid +300-Y301.1 — Sheet 301
-
-Bypass Requirements:
-  - Single-channel bypass permitted for proof testing
-  - SIL 3 maximum bypass duration: 8 hours per channel
-  - Compensating measure: manual pressure monitoring during bypass
-  - Authorization: Operations Manager
-
-Implementing Sheets: 201, 301
-FMEA Reference: FMEA 201.1
-SAT Reference: SAT 201
-Proof Test Reference: PT-201 (6-month interval)
-```
-
-### 5.3 SRS Cover Page Format
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│                                                              │
-│               SAFETY REQUIREMENTS SPECIFICATION             │
-│               SRS-RefineryXYZ                                │
-│                                                              │
-│  Title:    Safety Requirements Specification                 │
-│  Project:  Refinery Vessel XYZ Overpressure Protection       │
-│  Client:   ABC Chemical Co.                                  │
-│                                                              │
-│  Revision: A                                                 │
-│  Date:     2025-01-20                                        │
-│  Status:   Approved                                          │
-│                                                              │
-│  Safety Functions Defined:                                   │
-│    SF-PRES-001  SIL 3  Overpressure Protection               │
-│    SF-TEMP-001  SIL 2  Overtemperature Protection            │
-│    SF-LEV-001   SIL 1  Level Overflow Protection             │
-│                                                              │
-│  Prepared By:    J. Smith (Functional Safety Engineer)       │
-│  Reviewed By:    R. Jones (Process Safety Engineer)          │
-│  Approved By:    T. Brown (Plant Manager)                    │
-│                                                              │
-│  Source Document:                                            │
-│    HA Document: HA-PRES-001 Rev A (Hazard Analysis)          │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
-```
+Protective behavior shall be clear, complete, and testable.
 
 ---
 
-## 6. Reliability Calculations
+### 1.4.2 Integrity Definition
 
-This section contains the authoritative calculation methodology for both safety pathways. **Section 6A** covers the SIL path (IEC 61508 / IEC 61511 / IEC 62061). **Section 6B** covers the PL path (ISO 13849). Each SF entry in the SRS uses the section appropriate to its governing standard. Both sections may appear in the same project document if the project contains mixed SIL and PL safety functions.
+Each Safety Function entry shall declare:
+
+- Governing standard
+    
+- Demand mode (if SIL path)
+    
+- Integrity target (SIL or PLr)
+    
+- Verification metric:
+    
+    - PFDavg (low-demand SIL)
+        
+    - PFH (high/continuous SIL)
+        
+    - PFHd (PL path)
+        
+- Calculation methodology reference
+    
+- Credited assumptions (e.g., proof test interval, MTTR, mission time, CCF assumptions)
+    
+
+Integrity targets and credited assumptions are controlled elements of the SRS.
 
 ---
 
-## 6A. SIL Path — IEC 61508 / IEC 61511 / IEC 62061
-
-This section defines the authoritative calculation methodology for all PFDavg calculations and SIL verification. These calculations are performed during SRS development to confirm that the intended architecture is capable of achieving the SIL target before hardware is detailed. The FMEA then verifies that the actual selected hardware achieves these targets.
-
-### 6A.1 PFDavg Formulas by Architecture
-
-The following simplified formulas are from IEC 61508-6 for low-demand mode safety functions.
-
-**Variables:**
-
-- `lambda_DU` = dangerous undetected failure rate (per hour) for one channel
-- `lambda_DD` = dangerous detected failure rate (per hour) for one channel
-- `T_I` = proof test interval (hours)
-- `MTTR` = mean time to restoration for detected faults (hours)
-- `beta` = common cause beta factor for undetected dangerous failures
-- `beta_D` = common cause beta factor for detected dangerous failures (typically beta/2)
-
-**1oo1 Architecture (no redundancy, HFT=0):**
-
-```
-PFDavg = lambda_DU × T_I / 2 + lambda_DD × MTTR
-```
-
-**1oo2 Architecture (parallel redundancy, HFT=1):**
-
-```
-PFDavg = (1 - beta) × (1 - beta_D) × [ (lambda_DU)² × (T_I)² / 3
-         + lambda_DU × lambda_DD × MTTR × T_I
-         + (lambda_DD)² × MTTR² ]
-         + beta/2 × lambda_DU × T_I
-         + beta_D × lambda_DD × MTTR
-```
-
-For practical purposes with MTTR << T_I, the dominant term is:
-
-```
-PFDavg ≈ (1-beta)² × (lambda_DU)² × (T_I)² / 3 + beta × lambda_DU × T_I / 2
-```
-
-**2oo3 Architecture (majority voting, HFT=1):**
-
-```
-PFDavg = (1 - beta) × (1 - beta_D) × [ 3 × (lambda_DU)² × (T_I)² / 4
-         + 3 × lambda_DU × lambda_DD × MTTR × T_I
-         + 3 × (lambda_DD)² × MTTR² ]
-         + beta/2 × lambda_DU × T_I
-         + beta_D × lambda_DD × MTTR
-```
-
-For practical purposes with MTTR << T_I, the dominant term is:
-
-```
-PFDavg ≈ (1-beta)² × 3 × (lambda_DU)² × (T_I)² / 4 + beta × lambda_DU × T_I / 2
-```
-
-### 6A.2 SIL Target Table (Low Demand Mode)
-
-| SIL | PFDavg Range | Risk Reduction Factor |
-|-----|-------------|----------------------|
-| SIL 1 | 1.0E-02 to < 1.0E-01 | 10 to 100 |
-| SIL 2 | 1.0E-03 to < 1.0E-02 | 100 to 1,000 |
-| SIL 3 | 1.0E-04 to < 1.0E-03 | 1,000 to 10,000 |
-| SIL 4 | 1.0E-05 to < 1.0E-04 | Not permitted per IEC 61511 |
-
-### 6A.3 Worked Example: PFDavg Calculation for SF-PRES-001
-
-**Given parameters:**
-
-| Parameter | Value | Basis |
-|-----------|-------|-------|
-| T_I (Proof Test Interval) | 4,380 hours (6 months) | SRS-specified requirement |
-| MTTR (Mean Time to Restoration) | 8 hours | Site maintenance capability |
-| beta (undetected CCF factor) | 0.05 (5%) | Beta factor scoring (see Section 6.5) |
-| beta_D (detected CCF factor) | 0.025 (2.5%) | beta_D = beta / 2 per IEC 61508-6 |
-
-**Failure rate inputs** (from FMEA 201.1 — device-specific data per manufacturer safety manual):
-
-| Subsystem | Architecture | lambda_DU (/hr) | lambda_DD (/hr) |
-|-----------|-------------|-----------------|-----------------|
-| Sensor (per channel) | 2oo3 | 5.65E-07 | 1.41E-06 |
-| Logic Solver | 1oo1 | 1.09E-07 | 6.42E-07 |
-| Final Element | 1oo1 | 7.50E-08 | 2.25E-07 |
-
-#### 6A.3.1 Sensor Subsystem PFDavg (2oo3 Pressure Transmitters)
-
-```
-PFDavg_sensor = (1 - beta)² × 3 × (lambda_DU)² × (T_I)² / 4
-                + beta × lambda_DU × T_I / 2
-```
-
-Calculate each term:
-
-**Independent random failure term (DU):**
-```
-(1 - 0.05)² × 3 × (5.65E-07)² × (4380)² / 4
-= 0.9025 × 3 × 3.19E-13 × 1.918E+07 / 4
-= 0.9025 × 4.59E-06
-= 4.14E-06
-```
-
-**Common cause failure term (DU):**
-```
-0.05 × 5.65E-07 × 4380 / 2
-= 6.19E-05
-```
-
-**PFDavg_sensor ≈ 6.61E-05**
-
-Note: The CCF term (6.19E-05) dominates. This is characteristic of redundant architectures — the beta factor limits achievable PFDavg regardless of channel count.
-
-#### 6A.3.2 Logic Solver Subsystem PFDavg (1oo1 Safety PLC)
-
-```
-PFDavg_logic = lambda_DU × T_I / 2 + lambda_DD × MTTR
-PFDavg_logic = 1.09E-07 × 4380 / 2 + 6.42E-07 × 8
-PFDavg_logic = 2.39E-04 + 5.14E-06
-PFDavg_logic ≈ 2.44E-04
-```
-
-#### 6A.3.3 Final Element Subsystem PFDavg (1oo1 Safety Relay)
-
-```
-PFDavg_final = lambda_DU × T_I / 2 + lambda_DD × MTTR
-PFDavg_final = 7.50E-08 × 4380 / 2 + 2.25E-07 × 8
-PFDavg_final = 1.64E-04 + 1.80E-06
-PFDavg_final ≈ 1.66E-04
-```
-
-#### 6A.3.4 Overall SIF PFDavg
-
-```
-PFDavg_SIF = PFDavg_sensor + PFDavg_logic + PFDavg_final
-PFDavg_SIF = 6.61E-05 + 2.44E-04 + 1.66E-04
-PFDavg_SIF = 4.76E-04
-```
-
-**Result: PFDavg = 4.76E-04, which is within the SIL 3 range (1.0E-04 to < 1.0E-03). PASS.**
-
-**PFDavg budget breakdown:**
-
-| Subsystem | PFDavg | % of Total |
-|-----------|--------|-----------|
-| Sensor (2oo3) | 6.61E-05 | 13.9% |
-| Logic Solver (1oo1) | 2.44E-04 | 51.3% |
-| Final Element (1oo1) | 1.66E-04 | 34.9% |
-| **Total SIF** | **4.76E-04** | **100%** |
-
-The logic solver is the dominant contributor, followed closely by the final element. Margin to SIL 3 upper limit: (1.0E-03 − 4.76E-04) / 1.0E-03 = 52.4%.
-
-### 6A.4 Architectural Constraints (IEC 61508-2, Route 1H)
-
-IEC 61508-2 Table 2 specifies minimum hardware fault tolerance based on SFF and SIL target. The SFF is calculated from the FMEA failure rate data.
-
-**Safe Failure Fraction (SFF):**
-
-```
-SFF = (lambda_SD + lambda_SU + lambda_DD) / (lambda_SD + lambda_SU + lambda_DD + lambda_DU)
-```
-
-**Route 1H — Minimum HFT Requirements:**
-
-| SFF | SIL 1 | SIL 2 | SIL 3 | SIL 4 |
-|-----|-------|-------|-------|-------|
-| < 60% | HFT=0 | HFT=1 | HFT=2 | Not allowed |
-| 60% to < 90% | HFT=0 | HFT=0 | HFT=1 | HFT=2 |
-| 90% to < 99% | HFT=0 | HFT=0 | HFT=0 | HFT=1 |
-| ≥ 99% | HFT=0 | HFT=0 | HFT=0 | HFT=0 |
-
-**Verification for SF-PRES-001 (SIL 3):**
-
-| Subsystem | SFF | Required HFT (SIL 3, Route 1H) | Actual HFT | Route 1H Result | Resolution |
-|-----------|-----|-------------------------------|------------|----------------|------------|
-| Sensor | 83.4% (60–90% range) | HFT ≥ 1 | HFT = 1 (2oo3) | **PASS** | — |
-| Logic Solver | 92.7% (90–99% range) | HFT ≥ 0 | HFT = 0 (1oo1) | **PASS** | — |
-| Final Element | 85.0% (60–90% range) | HFT ≥ 1 | HFT = 0 (1oo1) | **FAIL** | Route 2H applied (see below) |
-
-**Route 2H justification for final element:** Per IEC 61511 Clause 11.4, the Route 1H architectural constraint for the safety relay is relaxed based on prior use evidence. The force-guided safety relay is a proven-in-use device with extensive field history in SIL 3 applications. Prior use documentation per IEC 61511 Clause 11.5 is maintained in the project functional safety file. The quantitative PFDavg analysis (above) confirms the overall SIF achieves SIL 3 with adequate margin (52.4%).
-
-**Resolution when architectural constraints fail:** If the initial analysis shows a constraint failure (e.g., a final element with SFF < 90% in a 1oo1 architecture for SIL 3), three options are available:
-
-- **Option A: Increase redundancy** — add a second independent device in series (e.g., 1oo2 final element) to achieve HFT=1
-- **Option B: Improve diagnostics** — select a device with higher DC achieving SFF ≥ 90%, allowing HFT=0 at SIL 3
-- **Option C: Route 2H (prior use)** — per IEC 61511 Clause 11.5, use prior-use justification for proven-in-use devices with relaxed architectural constraints
-
-The chosen resolution shall be documented in this SRS entry with the revised SFF calculation and verification result.
-
-### 6A.5 Proof Test Interval and PFDavg Sensitivity
-
-Proof testing is required only where inherent DU failure modes exist — failure modes that cannot be eliminated by any architectural means (e.g., slow sensor drift, valve spring fatigue). The design objective is to maximize diagnostic coverage and eliminate DU through architecture, thereby minimizing or eliminating the need for proof testing. Where inherent DU remains, the proof test interval (T_I) directly affects PFDavg. The maximum allowable T_I for each SIF shall be determined by sensitivity analysis during SRS preparation.
-
-**Sensitivity analysis for SF-PRES-001 overall PFDavg:**
-
-| T_I | PFDavg_sensor | PFDavg_logic | PFDavg_final | PFDavg_SIF | SIL Achieved |
-|-----|--------------|-------------|-------------|-----------|-------------|
-| 3 months (2,190 hr) | 1.69E-05 | 1.22E-04 | 8.39E-05 | 2.23E-04 | SIL 3 |
-| 6 months (4,380 hr) | 6.61E-05 | 2.44E-04 | 1.66E-04 | 4.76E-04 | SIL 3 |
-| 12 months (8,760 hr) | 2.53E-04 | 4.86E-04 | 3.31E-04 | 1.07E-03 | **SIL 2 (FAIL)** |
-| 18 months (13,140 hr) | 5.58E-04 | 7.29E-04 | 4.95E-04 | 1.78E-03 | **SIL 2 (FAIL)** |
-
-**Conclusion for SF-PRES-001:** The maximum proof test interval for SIL 3 compliance is approximately 11 months. At 12 months PFDavg exceeds the SIL 3 upper limit. The SRS specifies 6 months to maintain adequate margin (52.4%) and to align with typical turnaround schedules. PT-201 shall specify this interval.
-
-**Any change to the proof test interval requires an SRS revision and FMEA recalculation.**
-
-### 6A.6 Common Cause Failure Analysis
-
-#### 6A.6.1 Beta Factor Model (IEC 61508-6, Annex D)
-
-Common cause failures affect all redundant channels simultaneously. The beta factor represents the fraction of dangerous undetected failures that are common cause:
-
-```
-lambda_DU_common      = beta × lambda_DU
-lambda_DU_independent = (1 - beta) × lambda_DU
-```
-
-For detected dangerous failures (using beta_D = beta/2 per IEC 61508-6):
-
-```
-lambda_DD_common      = beta_D × lambda_DD
-lambda_DD_independent = (1 - beta_D) × lambda_DD
-```
-
-#### 6A.6.2 Beta Factor Scoring (IEC 61508-6, Annex D)
-
-The beta factor is determined by scoring the following categories. Each category has subfactors scored as 0 (poor practice) or the indicated value (good practice):
-
-| Category | Subfactors | Max Score |
-|----------|-----------|-----------|
-| Separation / Segregation | Physical separation of channels, separate cable routes, separate power supplies | 2.5 |
-| Diversity / Redundancy | Different technology, different manufacturers, different measurement principles | 4.0 |
-| Complexity / Design / Application | Simple design, well-understood application, low component count | 1.5 |
-| Assessment / Analysis | Design review, FMEA performed, proven in use assessment | 3.0 |
-| Maintenance / Operating Procedures | Documented procedures, competent personnel, staggered testing | 3.0 |
-| Environmental Testing | Type tested to IEC 61508, environmental stress screening, EMC testing | 3.0 |
-| Competence / Training | Trained maintenance staff, competent design team, functional safety management | 1.5 |
-| Safety / Quality Management | Safety management system, quality system, change management | 1.5 |
-
-**Scoring total range:** 0 to 20
-
-**Beta value from score (IEC 61508-6, Table D.2):**
-
-| Score Range | Beta (non-diverse) | Beta (diverse) |
-|-------------|-------------------|----------------|
-| 0 – 4 | 10% | 5% |
-| 5 – 9 | 5% | 2.5% |
-| 10 – 14 | 2% | 1% |
-| 15 – 17 | 1% | 0.5% |
-| 18 – 20 | 0.5% | 0.5% |
-
-#### 6A.6.3 Beta Factor Scoring for SF-PRES-001
-
-**System: 2oo3 Pressure Transmitters (identical, non-diverse)**
-
-| Category | Score | Justification |
-|----------|-------|---------------|
-| Separation | 2.0 | Separate cable routes, separate junction boxes, same power supply (−0.5 deducted) |
-| Diversity | 0.0 | Identical transmitters, same manufacturer, same model (no diversity credit) |
-| Complexity | 1.5 | Simple 4-20 mA loop, well-understood pressure measurement |
-| Assessment | 2.5 | FMEA performed, design review complete, limited prior use data (−0.5 deducted) |
-| Maintenance | 2.0 | Documented procedures, trained staff, testing not staggered (−1.0 deducted) |
-| Environmental | 2.5 | Devices type-tested, EMC tested, limited stress screening (−0.5 deducted) |
-| Competence | 1.0 | Trained staff, some FS training, not fully certified (−0.5 deducted) |
-| Safety/Quality | 1.0 | Quality system in place, safety management partially implemented (−0.5 deducted) |
-| **Total** | **12.5** | |
-
-Score 12.5 falls in the 10–14 range for non-diverse redundancy: **scored beta = 2%**.
-
-A conservative value of **beta = 5%** is used in the worked example above to account for the identical transmitter type and shared process connection. If diversity measures are added (staggered testing, diverse process connections), the scored beta of 2% may be applied with documented justification.
-
-#### 6A.6.4 Impact of CCF on 2oo3 PFDavg
-
-```
-PFDavg_2oo3 = Independent term + CCF term
-
-Independent term = (1-beta)² × 3 × lambda_DU² × T_I² / 4
-CCF term         = beta × lambda_DU × T_I / 2
-```
-
-| Beta | Independent Term | CCF Term | Total PFDavg | CCF % of Total |
-|------|-----------------|----------|-------------|---------------|
-| 1% | 4.42E-06 | 1.24E-05 | 1.68E-05 | 73.7% |
-| 2% | 4.26E-06 | 2.47E-05 | 2.90E-05 | 85.3% |
-| 5% | 3.95E-06 | 6.19E-05 | 6.58E-05 | 94.0% |
-| 10% | 3.55E-06 | 1.24E-04 | 1.27E-04 | 97.2% |
-
-**Key insight:** Even at beta = 1%, the CCF term dominates the 2oo3 PFDavg. Adding more redundant channels reduces the independent term but does not reduce the CCF term. The most effective way to improve PFDavg in redundant architectures is to reduce the beta factor through diversity, physical separation, and staggered maintenance.
+### 1.4.3 Lifecycle Maturity
+
+The SRS is a single, living project document that matures across:
+
+- Concept Design (CD)
+    
+- Preliminary Design (PD)
+    
+- Detailed Design (DD)
+    
+
+At CD:
+
+- Safety Functions identified
+    
+- Integrity targets assigned
+    
+- Functional protective intent defined
+    
+
+At PD:
+
+- Verification methodology defined
+    
+- Preliminary integrity calculations complete
+    
+- Credited assumptions declared
+    
+
+At DD:
+
+- Final hardware selected
+    
+- Final integrity verification complete
+    
+- Assumptions confirmed against detailed design
+    
+
+The SRS remains the governing reference for safety requirements throughout the lifecycle.
 
 ---
 
-## 6B. PL Path — ISO 13849
+# 2. Standards References
 
-This section defines the calculation methodology for safety functions governed by ISO 13849. It applies to safety functions whose HA entry carries `Governing Standard = ISO 13849`. For SIL path functions, use Section 6A.
+This standard implements safety requirements specification practices consistent with the following recognized international standards.
 
-### 6B.1 Key Parameters
+Only the standards directly governing safety requirements definition and integrity verification are listed here. The complete master list of referenced standards across the lifecycle is maintained in the Safety Documentation Standard
 
-The achieved PL is determined by three system-level parameters:
+00_Safety_Documentation_Standard
 
-**Architecture Category (B, 1, 2, 3, 4):**
-
-| Category | Description | Typical Application |
-|----------|-------------|---------------------|
-| B | Single channel, no diagnostic, basic requirements for component quality | PLa–PLb only |
-| 1 | Single channel, components well-tried, higher MTTFd | Up to PLc |
-| 2 | Single channel with periodic test function, test by separate circuit | Up to PLd (with suitable MTTFd and DCavg) |
-| 3 | Dual channel, each channel single fault does not cause loss of safety function, partial diagnostic | PLc–PLd |
-| 4 | Dual channel with high diagnostic coverage; single fault detected immediately or before next demand | PLd–PLe |
-
-**MTTFd per channel:**
-
-| MTTFd Class | Range |
-|-------------|-------|
-| Low | < 10 years |
-| Medium | 10 to < 30 years |
-| High | 30 to ≤ 100 years |
-
-**DCavg (Average Diagnostic Coverage):**
-
-| DCavg Class | Range |
-|-------------|-------|
-| None | < 60% |
-| Low | 60% to < 90% |
-| Medium | 90% to < 99% |
-| High | ≥ 99% |
-
-### 6B.2 Achieved PL Determination
-
-The achieved PL is determined by looking up the Category + MTTFd + DCavg combination in ISO 13849-1 Table K.1. The following summary covers the most common combinations:
-
-| Category | MTTFd | DCavg | Achieved PL |
-|----------|-------|-------|-------------|
-| B | Low | None | PLa |
-| B | Medium | None | PLb |
-| 1 | High | None | PLc |
-| 2 | Low | Low | PLb |
-| 2 | Medium | Low | PLc |
-| 2 | High | Medium | PLd |
-| 3 | Low | Low | PLc |
-| 3 | Medium | Medium | PLd |
-| 3 | High | Medium | PLd |
-| 4 | High | High | PLe |
-
-**Verification:** Achieved PL ≥ PLr → PASS. If achieved PL < PLr, the architecture must be upgraded.
-
-### 6B.3 PFHd Calculation
-
-For numerical verification or comparison, the achieved PL can be expressed as PFHd. ISO 13849-1 provides calculation methods based on the architecture Category:
-
-- **Category B / 1 (single channel, no or negligible diagnostics):**
-  ```
-  PFHd ≈ λ_D × (B10d/0.1)   (for electromechanical components)
-  ```
-
-- **Category 2 (single channel + test function):**
-  ```
-  PFHd ≈ (1 - DCavg) × λ_D,channel + λ_D,test / n_test
-  ```
-
-- **Category 3 / 4 (dual channel):**
-  ```
-  PFHd = (1 - DCavg²) × λ_D,channel² × T_CE  (Category 3)
-  PFHd = (1 - DCavg) × λ_D,channel             (Category 4, simplified)
-  ```
-
-Where T_CE is the mean time between proof tests or mission time. For Category 4, a single dangerous failure is detected immediately, so the PFHd is dominated by the undetected fraction.
-
-In practice, the table-based verification (Section 6B.2) is the primary method. PFHd calculation is used for borderline cases or when a numerical PFHd value is required for cross-system comparison.
-
-### 6B.4 Common Cause Failure (CCF) — ISO 13849-1 Annex F
-
-For dual-channel architectures (Category 3 or 4), common cause failure shall be assessed per the scoring method in ISO 13849-1 Annex F. The CCF scoring evaluates:
-
-- Separation / segregation of channels
-- Diversity of components
-- Protection against overvoltage, overcurrent, contamination
-- Competency of personnel
-
-A minimum score of 65 points (out of 100) is required to maintain the Category 3 or 4 classification. If the CCF score is below 65, the architecture shall be treated as Category 1 regardless of the physical topology.
-
-### 6B.5 Proof Test — Not Applicable on PL Path
-
-**No proof test interval (T_I) is defined for safety functions on the PL path.**
-
-On the PL path, integrity is verified through the combination of architecture Category, MTTFd, and DCavg — all of which are established at design time and validated at installation. There is no time-varying proof test interval to calculate or maintain. Dangerous failures are either detected by the diagnostic coverage (and trigger a defined system response) or are inherently unlikely given the high MTTFd.
-
-This is a fundamental structural difference from the SIL path:
-- **SIL path:** Dangerous undetected failures accumulate over the proof test interval T_I; PFDavg grows with time
-- **PL path:** Architecture ensures dangerous failures are detected (Category 3/4) or are rare (high MTTFd); no accumulation model over T_I
-
-Periodic validation testing of PL functions is good practice and may be required by operational or regulatory requirements, but it does not feed into a PFHd calculation the way proof testing feeds into PFDavg on the SIL path.
-
-### 6B.6 Worked Example: SF-GUARD-001 (PLd)
-
-**Safety Function:** Machine guard interlock — prevent access to hazardous zone during machine operation
-**Governing Standard:** ISO 13849
-**Required PL (PLr):** PLd (from risk graph: S2, F2, P2 → PLd)
-
-**Architecture selected:** Category 3
-
-| Parameter | Value | Basis |
-|-----------|-------|-------|
-| Category | 3 | Dual-channel input (two guard switches), redundant monitoring by safety relay |
-| MTTFd per channel | High (≥ 30 years) | Safety-rated door switch, manufacturer data |
-| DCavg | Medium (90–99%) | Cross-monitoring of two channels by safety relay |
-| CCF score | ≥ 65 | Channels physically separated, different mounting points, common safety relay (accepted — single component) |
-
-**Achieved PL:** Category 3 + MTTFd High + DCavg Medium → **PLd** per ISO 13849-1 Table K.1
-
-**Verification:** Achieved PL = PLd ≥ PLr = PLd → **PASS**
-
-**PFHd (informative):** ≈ 5×10⁻⁷ per hour (within PLd range: 10⁻⁷ to < 10⁻⁶)
-
-**Implementing architecture:**
-- Two independent guard door switches (different mounting positions on the same door)
-- Safety relay with cross-monitoring of both input channels
-- De-energize-to-enable: machine motion permitted only when both channels show door closed
-- No proof test interval. Validation at installation and after any modification.
+.
 
 ---
 
-## 7. Traceability
+## 2.1 Functional Safety — SIL Path
 
-### 7.1 Traceability Chain
-
-Each SRS entry sits at the center of the traceability chain:
-
-```
-HA-PRES-001       Hazard: blocked outlet → vessel overpressure
-     │
-     ▼
-SF-PRES-001       SRS entry: SIL 3, 2oo3 voting, PFDavg < 1.0E-03,
-(in SRS-RefineryXYZ)         T_I = 6 months, Sheet 201
-     │
-     ├──► FMEA 201.1      Verifies hardware achieves SRS targets
-     │
-     ├──► Sheet 201       Implements the safety function in hardware
-     │     Sheet 301
-     │
-     ├──► SAT 201         Validates the installed system
-     │
-     └──► PT-201          Maintains the safety function during operation
-```
-
-### 7.2 Bidirectional Requirements
-
-| From → To | Forward Reference | Reverse Reference |
-|-----------|-------------------|-------------------|
-| HA → SRS | HA entry lists `SF-XXX-NNN (pending SRS)` | SRS entry header cites source HA entry |
-| SRS → Drawing | SRS entry lists implementing sheet numbers | Drawing title block carries SF-XXX-NNN reference |
-| SRS → FMEA | SRS specifies SIL target and T_I | FMEA scope section references SF-XXX-NNN and SRS T_I |
-| SRS → SAT | SRS specifies functional requirements (setpoints, timing) | SAT acceptance criteria reference SRS requirements |
-| SRS → PT | SRS specifies T_I | Proof test procedure cover page specifies same T_I |
-
-### 7.3 SRS as Design Authority
-
-If any other document disagrees with the SRS on a safety requirement, the SRS governs. Specifically:
-
-- If the FMEA achieves a lower PFDavg than the SRS target, the SRS target still applies (the design has margin, which is acceptable)
-- If the FMEA fails to achieve the SRS PFDavg target, the SRS target stands and the design must be revised
-- If a proof test procedure specifies a different T_I than the SRS, the SRS governs; the proof test must be updated
-- If a drawing implements a different architecture than specified in the SRS, the SRS governs; either the drawing or the SRS must be revised through formal change control
+|Standard|Title|Application Within This Standard|
+|---|---|---|
+|IEC 61511 (Parts 1–3)|Functional safety — Safety instrumented systems for the process industry sector|Primary reference for Safety Requirements Specification content and lifecycle alignment|
+|IEC 61508 (Parts 1–7)|Functional safety of E/E/PE safety-related systems|SIL integrity framework, architectural constraints, PFDavg and PFH calculation basis|
+|IEC 62061|Safety of machinery — Functional safety of safety-related control systems|SIL-based safety functions for machinery applications|
 
 ---
 
-## 8. Lifecycle and Review
+## 2.2 Functional Safety — PL Path
 
-### 8.1 When the SRS Is Created
+|Standard|Title|Application Within This Standard|
+|---|---|---|
+|ISO 13849-1|Safety of machinery — Safety-related parts of control systems — Part 1: General principles for design|PL framework, Categories (B–4), MTTFd, DCavg, achieved PL determination|
+|ISO 13849-2|Safety of machinery — Safety-related parts of control systems — Part 2: Validation|Validation methodology for PL-path safety functions|
 
-The SRS document is initiated after the risk assessment study identifies safety functions and assigns integrity targets. The creation sequence is:
+---
 
-1. HAZOP study completes → hazard entries documented
-2. Risk assessment study completes:
-   - SIL path: LOPA → SF-XXX-NNN identifiers assigned, SIL targets set
-   - PL path: ISO 13849 risk graph → SF-XXX-NNN identifiers assigned, PLr determined
-3. **SRS entry created** → functional and integrity requirements defined, governing standard declared, architecture selected, reliability calculations performed (Section 6A for SIL path; Section 6B for PL path)
-4. Electrical drawings produced → implement the architecture specified in the SRS
-5. FMEA produced → verifies the actual hardware achieves the SRS targets
+## 2.3 Hazard Analysis Interface
 
-The SRS must be approved before drawings are issued for construction.
+|Standard|Title|Application Within This Standard|
+|---|---|---|
+|IEC 61882|Hazard and operability studies (HAZOP studies) — Application guide|Hazard identification methodology upstream of SRS|
+|IEC 31010|Risk management — Risk assessment techniques|Risk assessment framework supporting HA|
 
-### 8.2 Management of Change Triggers
+---
+
+## 2.4 Integrity Terminology
+
+Integrity metrics used within this standard are defined by the governing pathway:
+
+- **Low-demand SIL:** PFDavg
+    
+- **High-demand / Continuous SIL:** PFH
+    
+- **PL Path (ISO 13849):** PFHd
+    
+
+Terminology shall remain consistent within each Safety Function entry and shall not mix SIL and PL pathways.
+---
+
+# 3. Definitions and Terminology
+
+Terms not explicitly defined in this section shall carry the meaning assigned in the Hazard Analysis Standard and applicable governing standards.
+
+---
+
+## 3.1 Safety Function (SF)
+
+A **Safety Function** is a defined protective function required to reduce risk to a tolerable level, identified during Hazard Analysis and assigned an integrity target.
+
+Each Safety Function:
+
+- Is uniquely identified as `SF-XXX-NNN`
+    
+- Is traceable to one or more Hazard Analysis rows
+    
+- Declares a governing standard (IEC 61511, IEC 62061, or ISO 13849)
+    
+- Declares an integrity target (SIL or PLr)
+    
+
+The SRS contains one entry per Safety Function.
+
+---
+
+## 3.2 Safety Instrumented Function (SIF)
+
+A **Safety Instrumented Function (SIF)** is a Safety Function implemented using sensors, logic solver, and final elements, typically under the SIL pathway.
+
+A SIF is a subset of Safety Functions.  
+Not all Safety Functions are SIFs (e.g., certain PL-path implementations).
+
+Where the SIL pathway is used, the terms Safety Function and SIF may coincide in practice; however, integrity verification requirements are governed by the declared pathway.
+
+---
+
+## 3.3 Governing Standard
+
+The **Governing Standard** is the functional safety standard under which the Safety Function’s integrity target is assigned and verified.
+
+Examples:
+
+- IEC 61511 — Process sector SIL
+    
+- IEC 62061 — Machinery SIL
+    
+- ISO 13849 — Machinery PL pathway
+    
+
+Each Safety Function shall declare exactly one governing standard.
+
+---
+
+## 3.4 Integrity Target
+
+The **Integrity Target** is the required level of risk reduction performance assigned during Hazard Analysis.
+
+Depending on pathway, this is expressed as:
+
+- SIL 1–3 (IEC 61511 / IEC 62061)
+    
+- PL a–e (ISO 13849)
+    
+
+The SRS does not determine the integrity target.  
+It records and implements the target assigned by Hazard Analysis.
+
+---
+
+## 3.5 Demand Mode (SIL Path Only)
+
+For SIL-path Safety Functions, demand mode classification is assigned during Hazard Analysis and governs the verification metric used.
+
+Demand modes:
+
+- Low Demand (≤ 1 demand/year)
+    
+- High Demand (> 1 demand/year)
+    
+- Continuous Mode
+    
+
+Verification metrics:
+
+- Low Demand → PFDavg
+    
+- High Demand / Continuous → PFH
+    
+
+Demand mode selection affects:
+
+- Calculation methodology
+    
+- Proof test considerations
+    
+- Architectural constraints
+    
+
+---
+
+## 3.6 PFDavg
+
+**Average Probability of Failure on Demand (PFDavg)**
+
+Used for low-demand SIL-path Safety Functions.
+
+Represents the average probability that the function will fail to respond correctly when demanded.
+
+Target ranges are defined by IEC 61511 / IEC 61508.
+
+---
+
+## 3.7 PFH
+
+**Probability of Dangerous Failure per Hour (PFH)**
+
+Used for high-demand or continuous SIL-path Safety Functions.
+
+Represents the dangerous failure rate per hour.
+
+---
+
+## 3.8 PFHd
+
+**Probability of Dangerous Failure per Hour (PFHd)**
+
+Used for PL-path Safety Functions under ISO 13849.
+
+Although dimensionally similar to PFH, PFHd is calculated using ISO 13849 methodology and shall not be interchanged with SIL PFH without recalculation.
+
+---
+
+## 3.9 Dangerous Undetected (DU)
+
+A **Dangerous Undetected (DU)** failure is a failure mode that:
+
+- Prevents a Safety Function from performing its required protective action
+    
+- Is not revealed by automatic diagnostics
+    
+
+Design iteration during Preliminary Design shall eliminate designable DU.  
+Residual inherent DU may remain and shall be accounted for in integrity verification.
+
+---
+
+## 3.10 Safe State
+
+The **Safe State** is the defined system condition that achieves risk reduction when a Safety Function is activated.
+
+The safe state shall be explicitly defined in each SRS entry and shall be consistent with Hazard Analysis consequences and assumptions.
+
+---
+
+## 3.11 Proof Test Interval (SIL Path Only)
+
+The **Proof Test Interval (Tᵢ)** is the maximum time between periodic proof tests credited in PFDavg calculations for low-demand SIL Safety Functions.
+
+The proof test interval:
+
+- Is declared in the SRS
+    
+- Is used in integrity verification calculations
+    
+- Is validated downstream during detailed design
+    
+- Is governed under change management
+    
+
+Proof testing applies only where residual inherent DU exists.
+
+---
+
+## 3.12 Common Cause Failure (CCF)
+
+**Common Cause Failure (CCF)** refers to failures that defeat redundancy due to shared cause mechanisms.
+
+Where applicable, CCF assumptions (e.g., beta factor) shall be declared in the SRS and applied consistently in integrity verification.
+
+---
+
+## 3.13 Mission Time (PL Path)
+
+For PL-path Safety Functions, **Mission Time** is the defined operational lifetime over which MTTFd and PFHd calculations are evaluated.
+
+Mission time shall be declared within the SRS for PL-path entries.
+
+---
+
+# 4. Numbering and Identification
+
+## 4.1 Document Identifier
+
+The Safety Requirements Specification is a single, project-level authority document.
+
+**Format:**
+
+SRS-[ProjectCode]
+
+Examples:
+
+- `SRS-RefineryXYZ`
+    
+- `SRS-TerminalExpansion01`
+    
+
+The document identifier remains constant across revisions.  
+Revisions do not alter the document ID.
+
+---
+
+## 4.2 Safety Function Identifier
+
+Each Safety Function entry within the SRS shall use the identifier assigned during Hazard Analysis.
+
+**Format:**
+
+SF-XXX-NNN
+
+|Component|Description|Example|
+|---|---|---|
+|`SF`|Safety Function prefix|SF|
+|`XXX`|System abbreviation code|PRES|
+|`NNN`|Sequential function number within system|001|
+
+Example:
+
+- `SF-PRES-001`
+    
+
+### Governance Rules
+
+- Safety Function identifiers originate in the Hazard Analysis.
+    
+- The SRS shall not create new SF identifiers.
+    
+- Identifiers are immutable once issued.
+    
+- Multiple HA rows may reference a single SF.
+    
+- The most demanding integrity target governs the SF.
+    
+
+The SRS entry title shall match the exact SF identifier assigned in HA.
+
+---
+
+## 4.3 System Abbreviation Codes
+
+System abbreviation codes (`XXX`) shall match those defined in the Hazard Analysis Standard
+
+02_Hazard_Analysis_Standard
+
+and used consistently across:
+
+- Hazard Analysis (`HA-XXX-NNN`)
+    
+- Safety Requirements (`SF-XXX-NNN`)
+    
+- Functional Requirements (`FR-XXX-NNN`)
+    
+- Constraints (`CON-XXX-NNN`)
+    
+- FMEA entries
+    
+- Drawings
+    
+- RTM
+    
+
+System code divergence between lifecycle documents is prohibited.
+
+The Hazard Analysis system code table is the master reference.
+
+---
+
+## 4.4 Hazard Traceability Reference
+
+Each SRS entry shall reference one or more originating Hazard Analysis row identifiers.
+
+**Format:**
+
+HA-XXX-NNN-R##
+
+Example:
+
+- `HA-PRES-003-R02`
+    
+
+Where multiple HA rows reference the same Safety Function, all contributing rows shall be listed within the SRS entry.
+
+Integrity targets and demand mode classifications shall match those recorded in HA.
+
+---
+
+## 4.5 Governing Standard Declaration
+
+Each SRS entry shall declare exactly one governing standard:
+
+- IEC 61511
+    
+- IEC 62061
+    
+- ISO 13849
+    
+
+The governing standard determines:
+
+- Integrity target expression (SIL or PLr)
+    
+- Verification metric (PFDavg, PFH, or PFHd)
+    
+- Calculation methodology section
+    
+- Applicable architectural constraints
+    
+
+Mixing SIL and PL pathways within a single Safety Function is prohibited.
+
+---
+
+## 4.6 Integrity Metric Identifier
+
+Each SRS entry shall explicitly declare its verification metric:
+
+- `PFDavg` (low-demand SIL)
+    
+- `PFH` (high-demand / continuous SIL)
+    
+- `PFHd` (PL path)
+    
+
+Metric naming shall remain consistent throughout the entry and associated calculations.
+
+PFH and PFHd shall not be interchanged.
+
+---
+
+## 4.7 Revision Governance
+
+Safety Function identifiers shall never be renumbered or reused.
+
+If a Safety Function is retired:
+
+- It may be marked as inactive
+    
+- Its identifier shall not be reassigned
+    
+- Traceability records shall remain intact
+    
+
+If Hazard Analysis modifies an integrity target:
+
+- The SRS entry shall be revised
+    
+- Revision history shall record the change
+    
+- Downstream artifacts (FMEA, calculations, proof test assumptions) shall be updated through formal change management
+    
+
+---
+
+This locks Section 4 so that:
+
+- HA is the identifier authority
+    
+- SRS cannot invent structure
+    
+- System codes cannot drift
+    
+- SIL vs PL separation is enforced
+    
+- Metric confusion is prevented
+---
+
+# 5. SRS Entry Structure
+
+## 5.1 Principle
+
+The Safety Requirements Specification is a single, project-level document containing one structured entry per Safety Function (`SF-XXX-NNN`).
+
+Each entry shall:
+
+- Be complete and self-contained
+    
+- Be traceable upstream to Hazard Analysis
+    
+- Be traceable downstream to implementation and validation
+    
+- Be structured consistently across all Safety Functions
+    
+
+The entry format intentionally mirrors the Functional Requirements entry structure to preserve lifecycle coherence, while containing safety-specific content.
+
+---
+
+## 5.2 Required Fields per Safety Function Entry
+
+Each `SF-XXX-NNN` entry shall contain the following sections.
+
+---
+
+### 5.2.1 Header
+
+|Field|Required Content|
+|---|---|
+|SF ID|`SF-XXX-NNN`|
+|System|System/subsystem name|
+|Governing Standard|IEC 61511 / IEC 62061 / ISO 13849|
+|Integrity Target|SIL 1–3 or PL a–e|
+|Demand Mode (SIL path only)|Low / High / Continuous|
+|Revision|Entry revision identifier|
+
+---
+
+### 5.2.2 Hazard Source
+
+|Field|Required Content|
+|---|---|
+|Originating HA Rows|`HA-XXX-NNN-R##` identifiers|
+|Hazardous Scenario Summary|Concise description of consequence being mitigated|
+|Required Risk Reduction Basis|Integrity target reference from HA|
+
+This section establishes upstream authority and risk basis.
+
+---
+
+### 5.2.3 Protective Function Description
+
+This section defines what the Safety Function must do.
+
+It shall include:
+
+- Triggering condition (process, state, or event)
+    
+- Required protective action
+    
+- Defined safe state
+    
+- Response time requirement
+    
+- Reset philosophy
+    
+- Bypass philosophy (if permitted)
+    
+- Voting or category intent (requirement-level, not device-level)
+    
+
+The description shall be:
+
+- Explicit
+    
+- Testable
+    
+- Implementation-independent
+    
+
+This section is the safety analogue to the “Process Function Description” in the FRS.
+
+---
+
+### 5.2.4 Functional Safety Performance Requirements
+
+This section defines quantitative performance requirements associated with the protective action.
+
+Examples:
+
+- Trip setpoints
+    
+- Allowable tolerance
+    
+- Maximum reaction time
+    
+- Required shutdown sequencing behavior
+    
+- De-energize-to-trip requirement (if applicable)
+    
+
+Performance criteria shall be stated quantitatively wherever possible.
+
+---
+
+### 5.2.5 Integrity Verification Basis
+
+This section defines the integrity calculation framework.
+
+Required fields:
+
+|Field|Required Content|
+|---|---|
+|Verification Metric|PFDavg / PFH / PFHd|
+|Calculation Methodology Reference|Section 6A (SIL) or 6B (PL)|
+|Architectural Intent|Voting (1oo2, 2oo3) or Category (B–4)|
+|HFT / Category Validation|As applicable|
+|CCF Assumption|Beta or ISO 13849 CCF scoring basis|
+|Mission Time (PL path)|Declared value|
+|MTTR (if used)|Declared value|
+|Proof Test Interval (SIL, low-demand)|Declared Tᵢ|
+
+This section defines the assumptions and parameters that integrity calculations rely upon.
+
+Assumptions declared here are controlled elements of the SRS.
+
+---
+
+### 5.2.6 Interfaces
+
+This section defines safety-relevant interfaces.
+
+|Field|Required Content|
+|---|---|
+|Inputs|Sensors, signals, initiating interfaces|
+|Outputs|Final elements, commanded states|
+|External Dependencies|Inter-system safety boundaries (if applicable)|
+
+Interfaces shall align with ICDs and drawing allocation during PD/DD.
+
+---
+
+### 5.2.7 Implementation Allocation
+
+This section establishes downstream traceability.
+
+|Field|Required Content|
+|---|---|
+|Implementing Drawings|Sheet numbers (DD maturity)|
+|Software Modules|Safety logic module references|
+|Related FR Entries|If protective action interacts with defined process function|
+
+This mirrors the “Implementing Artifacts” field in the FRS.
+
+---
+
+## 5.2.8 Verification Method
+
+This section defines how compliance with the Safety Function requirements will be verified.
+
+Verification methods shall include, as applicable:
+
+1. **Integrity Verification (Analysis)**  
+    Integrity calculations performed using the pathway defined in Section 6 (SIL or PL), demonstrating that the Safety Function can achieve its assigned integrity target using the credited assumptions declared in this entry.
+    
+2. **Functional Safety Validation (Test)**  
+    FAT and SAT test steps demonstrating that the Safety Function:
+    
+    - Detects the defined triggering condition
+        
+    - Executes the required protective action
+        
+    - Achieves the defined safe state
+        
+    - Meets response time requirements
+        
+    - Enforces reset and bypass philosophy as specified
+        
+3. **Inspection or Demonstration (Where Applicable)**  
+    Verification of independence, separation, or architectural constraints required by the governing standard.
+    
+
+Verification methods shall be defined at PD maturity and finalized at DD.
+
+---
+
+## 5.2.9 Verification Evidence
+
+At DD maturity, each Safety Function entry shall reference verification evidence, including:
+
+- Final integrity calculation record reference (SIL/PL pathway)
+    
+- FAT record reference(s) demonstrating functional safety behavior
+    
+- SAT record reference(s) demonstrating installed performance
+    
+- Proof test procedure reference (when credited/required)
+    
+- Any required inspection/demonstration evidence (e.g., separation/independence checks)
+    
+
+Evidence references shall enable a reviewer to trace from requirement → method → record.
+
+---
+
+# . Integrity Verification Methodology
+
+---
+
+## 6.1 General
+
+Integrity verification shall be performed in accordance with the governing standard declared for each Safety Function.
+
+Each Safety Function shall:
+
+- Declare its governing standard.
+    
+- Declare its integrity target.
+    
+- Declare its verification metric.
+    
+- Declare all credited assumptions.
+    
+- Demonstrate that the calculated performance meets or exceeds the required target.
+    
+
+No Safety Function may mix SIL and PL methodologies.
+
+---
+
+# 6A. SIL Path — IEC 61511 / IEC 61508 / IEC 62061
+
+---
+
+## 6A.1 Demand Mode and Metric Selection
+
+Demand mode is assigned during Hazard Analysis.
+
+|Demand Mode|Metric|
+|---|---|
+|Low Demand (≤ 1/year)|PFDavg|
+|High Demand (>1/year)|PFH|
+|Continuous|PFH|
+
+Metric selection shall not be changed in the SRS.
+
+---
+
+## 6A.2 Failure Rate Definitions
+
+For each subsystem (Sensor, Logic Solver, Final Element):
+
+- λDU = Dangerous Undetected failure rate
+    
+- λDD = Dangerous Detected failure rate
+    
+- λSU = Safe Undetected failure rate
+    
+- λSD = Safe Detected failure rate
+    
+
+Only dangerous failure rates affect integrity verification.
+
+Total dangerous rate:
+
+λD=λDU+λDD\lambda_D = \lambda_{DU} + \lambda_{DD}λD​=λDU​+λDD​
+
+Diagnostic coverage:
+
+DC=λDDλDDC = \frac{\lambda_{DD}}{\lambda_D}DC=λD​λDD​​
+
+---
+
+## 6A.3 Low Demand Mode — PFDavg
+
+### 6A.3.1 Single Channel Approximation
+
+For a 1oo1 subsystem with periodic proof testing:
+
+PFDavg≈λDU⋅TI2PFD_{avg} \approx \lambda_{DU} \cdot \frac{T_I}{2}PFDavg​≈λDU​⋅2TI​​
+
+Where:
+
+- TIT_ITI​ = proof test interval
+    
+- λDU = dangerous undetected rate
+    
+
+If repair time (MTTR) is credited:
+
+PFDavg≈λDU⋅TI2+λDD⋅MTTRPFD_{avg} \approx \lambda_{DU} \cdot \frac{T_I}{2} + \lambda_{DD} \cdot MTTRPFDavg​≈λDU​⋅2TI​​+λDD​⋅MTTR
+
+---
+
+### 6A.3.2 Multi-Subsystem SIF
+
+For a typical SIF:
+
+PFDSIF=PFDSensor+PFDLogic+PFDFinalPFD_{SIF} = PFD_{Sensor} + PFD_{Logic} + PFD_{Final}PFDSIF​=PFDSensor​+PFDLogic​+PFDFinal​
+
+Assuming independence between subsystems.
+
+---
+
+### 6A.3.3 Redundant Architectures (Example 1oo2)
+
+For 1oo2 architecture with beta model:
+
+PFD1oo2≈β⋅λDU⋅TI2+(1−β)2⋅(λDU⋅TI2)2PFD_{1oo2} \approx \beta \cdot \lambda_{DU} \cdot \frac{T_I}{2} + (1 - \beta)^2 \cdot \left( \lambda_{DU} \cdot \frac{T_I}{2} \right)^2PFD1oo2​≈β⋅λDU​⋅2TI​​+(1−β)2⋅(λDU​⋅2TI​​)2
+
+Where:
+
+- β = common cause factor
+    
+- Independent channel assumption required
+    
+
+More detailed IEC equations may be used for exact modeling.
+
+---
+
+## 6A.4 High Demand / Continuous Mode — PFH
+
+For high-demand systems:
+
+PFH=λDPFH = \lambda_DPFH=λD​
+
+For redundant systems, apply series/parallel reliability math including β.
+
+---
+
+## 6A.5 Hardware Fault Tolerance (HFT)
+
+Architecture must satisfy IEC hardware constraints.
+
+For SIL verification:
+
+|SIL|Minimum HFT (Type A/B dependent)|
+|---|---|
+|SIL 1|HFT ≥ 0|
+|SIL 2|HFT ≥ 0 or 1 (per device type)|
+|SIL 3|HFT ≥ 1|
+
+Type A vs Type B device classification shall follow IEC 61508.
+
+---
+
+## 6A.6 Common Cause Failure (CCF)
+
+Beta factor shall be:
+
+- Declared in SRS
+    
+- Justified by design measures (separation, diversity, independence)
+    
+
+Typical conservative values:
+
+- β = 5–10% (unless justified otherwise)
+    
+
+CCF must be included in redundant calculations.
+
+---
+
+## 6A.7 SIL Ranges
+
+### Low Demand (PFDavg)
+
+|SIL|Range|
+|---|---|
+|SIL 1|≥10⁻² to <10⁻¹|
+|SIL 2|≥10⁻³ to <10⁻²|
+|SIL 3|≥10⁻⁴ to <10⁻³|
+
+### High Demand / Continuous (PFH)
+
+|SIL|Range|
+|---|---|
+|SIL 1|≥10⁻⁶ to <10⁻⁵|
+|SIL 2|≥10⁻⁷ to <10⁻⁶|
+|SIL 3|≥10⁻⁸ to <10⁻⁷|
+
+---
+
+## 6A.8 Proof Testing
+
+Proof testing applies only to low-demand SIL functions.
+
+Requirements:
+
+- Tᵢ declared in SRS
+    
+- Coverage consistent with λDU assumptions
+    
+- Interval aligned with maintenance governance
+    
+
+Proof test interval directly affects PFDavg.
+
+Changing Tᵢ requires SRS revision.
+
+---
+
+## 6A.9 Systematic Capability
+
+Systematic capability (SC) shall meet or exceed required SIL.
+
+For certified devices:
+
+- Device SIL capability shall be documented.
+    
+
+For non-certified devices:
+
+- Route 2H or prior-use justification shall be documented.
+    
+
+## 6A.10 Example A — SIL Path (IEC 61511/61508): Low-demand PFDavg for a SIF
+
+**Goal:** Verify a **low-demand** SIF meets **SIL 2** (PFDavg between 10−310^{-3}10−3 and 10−210^{-2}10−2).
+
+### A.1 Assumptions (declared in the SRS entry)
+
+- Demand mode: **Low demand**
+    
+- Proof test interval: TI=1T_I = 1TI​=1 year =8760= 8760=8760 hr
+    
+- Repair time: MTTR=8MTTR = 8MTTR=8 hr
+    
+- Common cause factor for redundant sensors: β=0.05\beta = 0.05β=0.05
+    
+
+### A.2 Architecture
+
+- **Sensors:** 1oo2 (two transmitters, either can trip)
+    
+- **Logic solver:** 1oo1
+    
+- **Final element:** 1oo1 (single valve/relay)
+    
+
+### A.3 Failure-rate inputs (per channel)
+
+|Subsystem|Architecture|λDU\lambda_{DU}λDU​ (/hr)|λDD\lambda_{DD}λDD​ (/hr)|
+|---|---|---|---|
+|Sensor (each)|1oo2|2.0×10−72.0\times10^{-7}2.0×10−7|1.0×10−71.0\times10^{-7}1.0×10−7|
+|Logic|1oo1|1.0×10−71.0\times10^{-7}1.0×10−7|5.0×10−75.0\times10^{-7}5.0×10−7|
+|Final|1oo1|3.0×10−73.0\times10^{-7}3.0×10−7|1.0×10−71.0\times10^{-7}1.0×10−7|
+
+### A.4 Equations used
+
+**1oo1 (low demand):**
+
+PFDavg=λDUTI2+λDDMTTRPFD_{avg} = \lambda_{DU}\frac{T_I}{2} + \lambda_{DD}MTTRPFDavg​=λDU​2TI​​+λDD​MTTR
+
+**1oo2 sensors (simplified, low demand, includes β\betaβ):**
+
+PFDavg,1oo2≈(1−β)2⋅λDU2TI23  +  β⋅λDUTI2PFD_{avg,1oo2} \approx (1-\beta)^2\cdot\frac{\lambda_{DU}^2 T_I^2}{3} \;+\; \beta\cdot\lambda_{DU}\frac{T_I}{2}PFDavg,1oo2​≈(1−β)2⋅3λDU2​TI2​​+β⋅λDU​2TI​​
+
+> This is the “cheat-sheet” form that captures the two big effects: independent DU overlap term + CCF term. If you later want the fully expanded IEC form (with DD cross-terms), you can add it, but this version is practical and conservative in most design work.
+
+### A.5 Calculations
+
+#### A.5.1 Sensors (1oo2)
+
+Compute:
+
+PFDind=(1−0.05)2⋅(2.0×10−7)2⋅(8760)23PFD_{ind}=(1-0.05)^2\cdot\frac{(2.0\times10^{-7})^2\cdot(8760)^2}{3}PFDind​=(1−0.05)2⋅3(2.0×10−7)2⋅(8760)2​ PFDCCF=0.05⋅(2.0×10−7)⋅87602PFD_{CCF}=0.05\cdot(2.0\times10^{-7})\cdot\frac{8760}{2}PFDCCF​=0.05⋅(2.0×10−7)⋅28760​
+
+Result:
+
+- PFDsensor≈4.47×10−5PFD_{sensor}\approx 4.47\times10^{-5}PFDsensor​≈4.47×10−5
+    
+
+#### A.5.2 Logic solver (1oo1)
+
+PFDlogic=1.0×10−7⋅87602+5.0×10−7⋅8PFD_{logic}=1.0\times10^{-7}\cdot\frac{8760}{2}+5.0\times10^{-7}\cdot 8PFDlogic​=1.0×10−7⋅28760​+5.0×10−7⋅8
+
+- PFDlogic≈4.42×10−4PFD_{logic}\approx 4.42\times10^{-4}PFDlogic​≈4.42×10−4
+    
+
+#### A.5.3 Final element (1oo1)
+
+PFDfinal=3.0×10−7⋅87602+1.0×10−7⋅8PFD_{final}=3.0\times10^{-7}\cdot\frac{8760}{2}+1.0\times10^{-7}\cdot 8PFDfinal​=3.0×10−7⋅28760​+1.0×10−7⋅8
+
+- PFDfinal≈1.315×10−3PFD_{final}\approx 1.315\times10^{-3}PFDfinal​≈1.315×10−3
+    
+
+#### A.5.4 Total SIF PFDavg
+
+PFDSIF=PFDsensor+PFDlogic+PFDfinalPFD_{SIF}=PFD_{sensor}+PFD_{logic}+PFD_{final}PFDSIF​=PFDsensor​+PFDlogic​+PFDfinal​
+
+- PFDSIF≈1.80×10−3PFD_{SIF}\approx 1.80\times10^{-3}PFDSIF​≈1.80×10−3
+    
+
+### A.6 Result
+
+- 1.80×10−31.80\times10^{-3}1.80×10−3 is **within SIL 2** (≥ 10−310^{-3}10−3 to < 10−210^{-2}10−2) → **PASS for SIL 2**
+    
+- Not within SIL 3 (would need < 10−310^{-3}10−3) → **FAIL for SIL 3**
+    
+
+### A.7 Design insight (optional note under the example)
+
+This example shows a common reality: **the final element dominates** PFDavg. To reach SIL 3 you’d typically need one or more of:
+
+- reduced TIT_ITI​,
+    
+- redundancy (e.g., 1oo2 final elements),
+    
+- better diagnostics / lower λDU\lambda_{DU}λDU​,
+    
+- improved CCF controls (where redundancy exists).
+    
+
+---
+
+---
+
+# 6B. PL Path — ISO 13849
+
+---
+
+## 6B.1 PL Determination Workflow
+
+1. Determine required PLr (from HA).
+    
+2. Select architecture Category (B–4).
+    
+3. Determine MTTFd per channel.
+    
+4. Determine DCavg.
+    
+5. Evaluate CCF score (≥ 65 points required).
+    
+6. Calculate PFHd.
+    
+7. Confirm achieved PL ≥ PLr.
+    
+
+---
+
+## 6B.2 MTTFd Categories
+
+|Category|MTTFd Range|
+|---|---|
+|Low|3 to <10 years|
+|Medium|10 to <30 years|
+|High|30 to 100 years|
+
+MTTFd per channel calculated:
+ Implementing drawing sheet numbers
+MTTFd=1λDMTTF_d = \frac{1}{\lambda_D}MTTFd​=λD​1​
+
+---
+
+## 6B.3 Diagnostic Coverage (DCavg)
+
+|Level|DCavg|
+|---|---|
+|Low|< 60%|
+|Medium|60–90%|
+|High|> 90%|
+
+DCavg must match architectural category limits.
+
+---
+
+## 6B.4 PFHd Calculation
+
+PFHd=∑λD (adjusted for category and DC)PFH_d = \sum \lambda_D \text{ (adjusted for category and DC)}PFHd​=∑λD​ (adjusted for category and DC)
+
+Result must fall within PL band:
+
+|PL|PFHd|
+|---|---|
+|PLa|≥10⁻⁵ to <10⁻⁴|
+|PLb|≥3×10⁻⁶ to <10⁻⁵|
+|PLc|≥10⁻⁶ to <3×10⁻⁶|
+|PLd|≥10⁻⁷ to <10⁻⁶|
+|PLe|≥10⁻⁸ to <10⁻⁷|
+
+---
+
+## 6B.5 CCF (PL Path)
+
+ISO 13849 requires ≥65 points using Annex F checklist.
+
+CCF evaluation must be documented.
+
+---
+
+## 6B.6 Example B — PL Path (ISO 13849): Achieved PL verification
+
+**Goal:** Verify a guard interlock safety function meets **PLr = PLd**.
+
+### B.1 Inputs (declared in the SRS entry)
+
+- Required PLr: **PLd**
+    
+- Architecture: **Category 3** (dual channel, single fault does not lead to loss of safety function)
+    
+- Per-channel MTTFd: **High** (e.g., 50 years)
+    
+- DCavg: **Medium** (e.g., 95%)
+    
+- CCF score (Annex F): **≥ 65** → Category claim valid
+    
+- Mission time: declared (commonly 20 years unless otherwise specified)
+    
+
+### B.2 Achieved PL (table-based determination)
+
+Using ISO 13849-1 mapping:
+
+- Category 3 + MTTFd High + DCavg Medium → **PLd**
+    
+
+### B.3 Result
+
+- Achieved PL = **PLd**
+    
+- Required PLr = **PLd**
+    
+- Achieved ≥ Required → **PASS**
+    
+
+### B.4 PFHd band check (informative)
+
+PLd corresponds to:
+
+10−7≤PFHd<10−610^{-7} \le PFH_d < 10^{-6}10−7≤PFHd​<10−6
+
+If you compute PFHd numerically (optional in your standard), the computed PFHd must fall in that band (or better).
+
+## 6C Assumption Governance
+
+Each SRS entry shall explicitly declare:
+
+- Failure rate sources
+    
+- DC assumptions
+    
+- β (SIL path)
+    
+- Tᵢ (SIL low demand)
+    
+- MTTR (if credited)
+    
+- Mission time (PL path)
+    
+- Architecture (HFT or Category)
+    
+
+Integrity calculations shall use only declared assumptions.
+
+Changes to assumptions require SRS revision and downstream review.
+
+---
+# 7. Traceability
+
+---
+
+## 7.1 Principle
+
+Each Safety Function defined in the SRS shall be fully traceable:
+
+- Upstream to Hazard Analysis
+    
+- Lateral to Functional Requirements (where applicable)
+    
+- Downstream to architecture, implementation, and validation artifacts
+    
+
+Traceability is enforced through structured identifiers and the Requirements Traceability Matrix (RTM).
+
+No Safety Function shall exist without upstream origin or downstream allocation.
+
+---
+
+## 7.2 Upstream Traceability
+
+Each SRS entry shall reference:
+
+- One or more originating Hazard Analysis identifiers (`HA-XXX-NNN-R##`)
+    
+- The assigned integrity target from Hazard Analysis
+    
+- The declared governing standard
+    
+- The demand mode (SIL path only)
+    
+
+The SRS shall not alter the integrity target assigned in Hazard Analysis.  
+If risk reassessment changes the target, formal revision of both HA and SRS is required.
+
+---
+
+## 7.3 Lateral Traceability — Functional Requirements
+
+Where a Safety Function interacts with defined process behavior, the SRS entry shall reference relevant Functional Requirement identifiers (`FR-XXX-NNN`).
+
+Examples:
+
+- A safety trip that overrides a process control function
+    
+- A permissive tied to an operational mode
+    
+- A reset condition dependent on defined process states
+    
+
+This linkage ensures:
+
+- Functional and safety requirements remain coherent
+    
+- Process logic and safety logic do not diverge
+    
+
+---
+
+## 7.4 Downstream Allocation
+
+Each SRS entry shall be allocated to implementation artifacts during PD/DD.
+
+At Detailed Design maturity, each Safety Function shall reference:
+   
+- Device tags (if applicable)
+    
+- Software module identifiers
+    
+- ICD references where safety crosses system boundaries
+    
+
+Allocation may be recorded within the SRS entry and shall be enforced in the RTM.
+
+No implementation artifact may claim safety function authority without a governing `SF-XXX-NNN`.
+
+---
+
+## 7.5 Verification Traceability
+
+Each Safety Function shall be traceable to:
+
+- Integrity calculation record (Section 6 reference)
+    
+- FAT procedure reference(s)
+    
+- SAT procedure reference(s)
+    
+- Proof test procedure (if credited)
+    
+
+The RTM shall demonstrate bidirectional traceability:
+
+HA → SRS → Drawings / Software → FAT/SAT → Records
+
+---
+
+## 7.6 Identifier Integrity
+
+The following rules apply:
+
+- `SF-XXX-NNN` identifiers are immutable once issued.
+    
+- Retired Safety Functions shall not be renumbered or reused.
+    
+- Hazard Analysis and SRS identifiers must match exactly.
+    
+- System abbreviation codes shall remain consistent across:
+    
+    - HA
+        
+    - FRS
+        
+    - SRS
+        
+    - FMEA
+        
+    - Drawings
+        
+    - RTM
+        
+
+Identifier drift is prohibited.
+
+---
+
+## 7.7 Change Management
+
+Changes to any of the following require formal revision of the SRS entry:
+
+- Integrity target
+    
+- Governing standard
+    
+- Demand mode
+    
+- Proof test interval
+    
+- Mission time
+    
+- CCF assumptions
+    
+- Architecture intent affecting integrity
+    
+- Failure rate sources
+    
+
+Revision of the SRS entry shall trigger review of:
+
+- Integrity calculations
+    
+- FAT/SAT procedures
+    
+- Proof test procedures
+    
+- RTM entries
+
+---
+
+# 8. Worked Example — Complete Safety Function Entry
+
+---
+
+## 8.1 Header
+
+|Field|Value|
+|---|---|
+|SF ID|SF-PRES-001|
+|System|High-Pressure Reactor|
+|Governing Standard|IEC 61511|
+|Integrity Target|SIL 2|
+|Demand Mode|Low Demand|
+|Verification Metric|PFDavg|
+|Revision|Rev A|
+
+---
+
+## 8.2 Hazard Source
+
+|Field|Value|
+|---|---|
+|Originating HA Rows|HA-PRES-003-R02|
+|Hazardous Scenario|Reactor overpressure leading to vessel rupture and personnel injury|
+|Required Risk Reduction|SIL 2 assigned via LOPA|
+
+The integrity target and demand mode are derived directly from Hazard Analysis.
+
+---
+
+## 8.3 Protective Function Description
+
+The Safety Function shall:
+
+- Detect reactor pressure ≥ 250 psig.
+    
+- Initiate reactor isolation and feed shutdown.
+    
+- De-energize feed control valve FV-101.
+    
+- Close isolation valve XV-201.
+    
+- Place reactor into defined safe state: depressurization via relief header.
+    
+- Achieve protective action within 2 seconds of threshold exceedance.
+    
+- Require manual reset after trip.
+    
+- Prevent reset while pressure remains ≥ 240 psig.
+    
+- Disallow bypass except under controlled maintenance mode.
+    
+
+Voting Intent:
+
+- Pressure detection: 1oo2 transmitters.
+    
+- Final element: single isolation valve.
+    
+
+This description is implementation-independent and testable.
+
+---
+
+## 8.4 Functional Safety Performance Requirements
+
+- Trip setpoint: 250 psig ± 2 psig
+    
+- Maximum response time: 2 seconds
+    
+- Reset permissive: Pressure < 240 psig
+    
+- De-energize-to-trip architecture required
+    
+- Valve fail position: Closed on loss of power
+    
+
+---
+
+## 8.5 Integrity Verification Basis
+
+### Architectural Intent
+
+- Sensors: 1oo2
+    
+- Logic Solver: 1oo1 safety PLC
+    
+- Final Element: 1oo1 shutdown valve
+    
+- HFT: 1 at sensor level
+    
+- β (CCF): 0.05
+    
+- Proof Test Interval (Tᵢ): 1 year
+    
+- MTTR: 8 hours
+    
+
+### Failure Rate Sources
+
+- Transmitter λDU = 2.0×10⁻⁷ /hr
+    
+- Logic solver λDU = 1.0×10⁻⁷ /hr
+    
+- Valve λDU = 3.0×10⁻⁷ /hr
+    
+
+### Calculation Reference
+
+Performed in accordance with Section 6A (SIL Path — Low Demand).
+
+Result:
+
+PFDSIF=1.8×10−3PFD_{SIF} = 1.8 \times 10^{-3}PFDSIF​=1.8×10−3
+
+SIL 2 Range:
+
+10−3≤PFDavg<10−210^{-3} \le PFD_{avg} < 10^{-2}10−3≤PFDavg​<10−2
+
+Conclusion: Integrity target achieved.
+
+---
+
+## 8.6 Interfaces
+
+Inputs:
+
+- PT-101A
+    
+- PT-101B
+    
+
+Outputs:
+
+- FV-101 (de-energize)
+    
+- XV-201 (close command)
+    
+
+External Dependencies:
+
+- Relief header available for depressurization
+    
+- Control system reset interlock logic
+    
+
+---
+
+## 8.7 Verification Method
+
+Integrity Verification:
+
+- PFDavg calculation per Section 6A
+    
+- Calculation record: CALC-SF-PRES-001-RevA
+    
+
+Functional Safety Validation:
+
+- FAT-SF-PRES-001
+    
+- SAT-SF-PRES-001
+    
+
+Validation shall confirm:
+
+- Trip at 250 psig
+    
+- Response time ≤ 2 seconds
+    
+- Safe state achieved
+    
+- No reset while pressure ≥ 240 psig
+    
+- Manual reset required
+    
+
+---
+
+## 8.8 Verification Evidence (DD Maturity)
+
+|Artifact|Reference|
+|---|---|
+|Integrity Calculation Record|CALC-SF-PRES-001-RevA|
+|FAT Record|FAT-REC-SF-PRES-001|
+|SAT Record|SAT-REC-SF-PRES-001|
+|Proof Test Procedure|PT-SF-PRES-001|
+
+---
+# 9. Lifecycle and Review
+
+---
+
+## 9.1 When the SRS Is Created
+
+The SRS document is initiated after the risk assessment study identifies Safety Functions and assigns integrity targets.
+
+Creation sequence:
+
+1. HAZOP study completes → hazard entries documented.
+    
+2. Risk assessment completes:
+    
+    - SIL path: LOPA → `SF-XXX-NNN` identifiers assigned; SIL targets set.
+        
+    - PL path: ISO 13849 risk graph → `SF-XXX-NNN` identifiers assigned; PLr determined.
+        
+3. **SRS entry created** → protective requirements defined; governing standard declared; integrity target recorded; verification pathway defined.
+    
+4. Preliminary Design phase → architectural intent selected; integrity calculations performed (Section 6A for SIL path; Section 6B for PL path); assumptions declared.
+    
+5. Electrical drawings and software developed → implement both FRS and SRS requirements.
+    
+6. FMEA performed → evaluates failure behavior of the implemented architecture and drives design iteration until SRS requirements and assumptions are satisfied.
+    
+
+The SRS shall be approved at CD maturity before Preliminary Design progresses and shall be finalized before Detailed Design is released for construction.
+
+---
+
+## 9.2 Management of Change Triggers
 
 The SRS shall be reviewed and revised when any of the following occur:
 
-| Trigger | Action Required |
-|---------|----------------|
-| Process setpoint change | Review functional requirements; revise if setpoints change |
-| Architecture change (additional channels, voting logic change) | Revise architecture section; recalculate PFDavg |
-| Proof test interval change | Revise T_I; recalculate PFDavg; verify SIL target still met |
-| Failure rate data update | Review PFDavg; revise calculation if result changes |
-| Device replacement with different type | Review DC and SFF assumptions; update FMEA; verify SRS targets still met |
-| Periodic revalidation (≤5 years per IEC 61511) | Review all SRS entries; confirm calculations remain valid |
-| LOPA revalidation result | Review SIL targets; revise if targets change |
-
-### 8.3 Revision Control
-
-The SRS uses letter revision designations (Rev A, Rev B, etc.). Each revision shall document:
-
-| Field | Content |
-|-------|---------|
-| Rev | Letter designation |
-| Date | Issue date |
-| Description | Summary of changes (which SF entries changed, why) |
-| Prepared By | Author name and role |
-| Approved By | Approving authority name and role |
-
-Changes to SRS integrity requirements (SIL target, PFDavg, T_I) require FMEA review and, if the FMEA result changes, FMEA revision.
+|Trigger|Action Required|
+|---|---|
+|Process setpoint change|Review protective requirement; revise SRS entry if functional criteria change|
+|Architecture change (additional channels, voting logic change)|Revise architectural intent; recalculate integrity; confirm target still achieved|
+|Proof test interval change|Revise Tᵢ; recalculate PFDavg; confirm SIL target remains satisfied|
+|Failure rate data update|Recalculate integrity; revise SRS if result changes|
+|Device replacement with different type|Review integrity assumptions; confirm target achieved|
+|Periodic revalidation (≤5 years per IEC 61511)|Review all SRS entries; confirm integrity calculations remain valid|
+|Risk reassessment / LOPA revalidation|Review integrity targets; revise SRS if targets change|
 
 ---
 
-## 9. Implementation Checklist
+## 9.3 Revision Control
 
-### SRS Preparation
+The SRS uses letter revision designations (Rev A, Rev B, etc.).
 
-- [ ] All SF-XXX-NNN identifiers received from HA/LOPA team
-- [ ] SIL targets confirmed from LOPA worksheets
-- [ ] SRS document initialized (cover page with project and all SF IDs)
-- [ ] For each SF entry:
-  - [ ] Header fields populated (SF ID, SIL target, source HA entry)
-  - [ ] Functional requirements defined (setpoints, voting logic, response time, reset)
-  - [ ] Architecture selected and documented (sensor, logic, final element, HFT)
-  - [ ] Interface defined (all device tags and implementing sheet numbers)
-  - [ ] Bypass requirements defined
-  - [ ] Beta factor scoring completed for redundant subsystems
-  - [ ] PFDavg calculation performed for each subsystem
-  - [ ] Overall SIF PFDavg compared to SIL target
-  - [ ] Proof test interval confirmed by sensitivity analysis
-  - [ ] Architectural constraints verified (SFF and HFT per Route 1H)
-  - [ ] Any constraint failures resolved with documented resolution
+Each revision shall document:
 
-### Integration with Downstream Documents
+|Field|Content|
+|---|---|
+|Rev|Letter designation|
+|Date|Issue date|
+|Description|Summary of changes (identify affected SF entries)|
+|Prepared By|Author name and role|
+|Approved By|Approving authority name and role|
 
-- [ ] Implementing sheet numbers confirmed with drawing designer
-- [ ] SIL targets, T_I, and architecture communicated to FMEA analyst
-- [ ] Drawing title block safety fields match SRS entry
-- [ ] FMEA scope references this SRS entry
-- [ ] SAT acceptance criteria reference SRS functional requirements (setpoints, timing)
-- [ ] Proof test procedure T_I matches SRS entry
-- [ ] SRS referenced in Safety Documentation Standard document register
+Changes affecting integrity targets or credited assumptions shall trigger review of:
 
-### Review and Approval
+- Integrity calculations
+    
+- FAT/SAT validation procedures
+    
+- Proof test procedures
+    
+- RTM entries
 
-- [ ] SRS reviewed by independent functional safety engineer
-- [ ] All SRS calculations independently checked
-- [ ] SRS approved by management authority
-- [ ] SRS issued to document control
-- [ ] SRS distributed to drawing designer, FMEA analyst, and commissioning team
+---
+
+# 10. Compliance Statement
+
+A project SRS is considered compliant with this standard when:
+
+- All Safety Functions identified in Hazard Analysis are present.
+    
+- Each entry conforms to the structure defined in Section 5.
+    
+- Integrity verification has been performed in accordance with Section 6.
+    
+- Traceability is maintained per Section 7.
+    
+- Lifecycle maturity requirements in Section 9 are satisfied.
+    
+
+Project-specific execution checklists, role coordination procedures, and document distribution practices are governed by the Safety Documentation Standard and project safety plan.
